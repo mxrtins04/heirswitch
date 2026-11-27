@@ -206,9 +206,11 @@ fn test_list_heirs_unlock_timestamp_and_guardian_clear() {
 
     assert_eq!(client.list_heirs().len(), 1);
     assert_eq!(client.unlock_timestamp(), 5_086_400);
+    assert!(client.get_guardian().is_some());
 
     // Clear guardian -> guardian_extend must return NoGuardianConfigured
     client.set_guardian(&None);
+    assert!(client.get_guardian().is_none());
     assert_eq!(
         client.try_guardian_extend(),
         Err(Ok(SwitchError::NoGuardianConfigured))
