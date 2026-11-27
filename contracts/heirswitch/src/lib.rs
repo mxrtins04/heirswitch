@@ -354,6 +354,16 @@ impl HeirSwitchContract {
         Ok(state.last_heartbeat.saturating_add(state.inactivity_seconds))
     }
 
+    /// Return the currently configured guardian address, if any.
+    pub fn get_guardian(env: Env) -> Result<Option<Address>, SwitchError> {
+        let state: VaultState = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Vault)
+            .ok_or(SwitchError::NotInitialized)?;
+        Ok(state.guardian)
+    }
+
     fn bump_ttl(env: &Env) {
         env.storage()
             .instance()
