@@ -364,6 +364,16 @@ impl HeirSwitchContract {
         Ok(state.guardian)
     }
 
+    /// Return true if this recovery vault has been initialized.
+    pub fn is_initialized(env: Env) -> bool {
+        env.storage().persistent().has(&DataKey::Vault)
+    }
+
+    /// Return the number of configured beneficiaries.
+    pub fn heir_count(env: Env) -> Result<u32, SwitchError> {
+        Ok(Self::list_heirs(env)?.len())
+    }
+
     fn bump_ttl(env: &Env) {
         env.storage()
             .instance()
