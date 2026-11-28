@@ -205,6 +205,8 @@ fn test_list_heirs_unlock_timestamp_and_guardian_clear() {
     client.init(&owner, &token_id, &86_400, &heirs, &Some(guardian));
 
     assert_eq!(client.list_heirs().len(), 1);
+    assert_eq!(client.heir_count(), 1);
+    assert!(client.is_initialized());
     assert_eq!(client.unlock_timestamp(), 5_086_400);
     assert!(client.get_guardian().is_some());
 
