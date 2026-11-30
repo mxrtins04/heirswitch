@@ -218,3 +218,55 @@ fn test_list_heirs_unlock_timestamp_and_guardian_clear() {
         Err(Ok(SwitchError::NoGuardianConfigured))
     );
 }
+
+#[test]
+#[should_panic(expected = "HostError: Error(Auth, InvalidAction)")]
+fn test_auth_failure_unauthorized_heartbeat_panics() {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().with_mut(|l| l.timestamp = 1_000_000);
+    let (client, token_id, _token, _token_admin) = setup(&env);
+    let owner = Address::generate(&env);
+    let heir = Address::generate(&env);
+    let heirs = vec![&env, HeirShare { heir, share_bps: 10_000 }];
+    client.init(&owner, &token_id, &86_400, &heirs, &None);
+
+    env.set_auths(&[]);
+    client.heartbeat();
+}
+
+#[test]
+#[should_panic(expected = "HostError: Error(Auth, InvalidAction)")]
+fn test_auth_failure_unauthorized_guardian_extend_panics() {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().with_mut(|l| l.timestamp = 1_000_000);
+    let (client, token_id, _token, _token_admin) = setup(&env);
+    let owner = Address::generate(&env);
+    let guardian = Address::generate(&env);
+    let heir = Address::generate(&env);
+    let heirs = vec![&env, HeirShare { heir, share_bps: 10_000 }];
+    client.init(&owner, &token_id, &86_400, &heirs, &Some(guardian));
+
+    env.set_auths(&[]);
+    client.guardian_extend();
+}
+
+#[test]
+#[should_panic(expected = "HostError: Error(Auth, InvalidAction)")]
+fn test_auth_failure_unauthorized_claim_heir_share_panics() {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().with_mut(|l| l.timestamp = 1_000_000);
+    let (client, token_id, _token, token_admin) = setup(&env);
+    let owner = Address::generate(&env);
+    let heir = Address::generate(&env);
+    token_admin.mint(&owner, &100_0000000);
+    let heirs = vec![&env, HeirShare { heir: heir.clone(), share_bps: 10_000 }];
+    client.init(&owner, &token_id, &86_400, &heirs, &None);
+    client.deposit(&100_0000000);
+
+    env.ledger().with_mut(|l| l.timestamp += 86_401);
+    env.set_auths(&[]);
+    client.claim_heir_share(&heir);
+}

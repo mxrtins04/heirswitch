@@ -1,13 +1,18 @@
 #![no_std]
 
 pub mod errors;
+pub mod events;
 pub mod types;
 
 #[cfg(test)]
 mod test;
 
 use errors::SwitchError;
-use soroban_sdk::{contract, contractimpl, symbol_short, token, Address, Env, Vec};
+use events::{
+    GuardianExtended, GuardianUpdated, HeartbeatRecorded, HeirClaimed, HeirsUpdated,
+    InactivityWindowUpdated, OwnerWithdrawn, VaultDeposited, VaultInitialized,
+};
+use soroban_sdk::{contract, contractimpl, token, Address, Env, Vec};
 use types::{DataKey, HeirShare, VaultState};
 
 const MIN_INACTIVITY_SECONDS: u64 = 86_400; // 24 hours minimum
@@ -64,7 +69,7 @@ impl HeirSwitchContract {
         };
         env.storage().persistent().set(&DataKey::Vault, &state);
         Self::bump_ttl(&env);
-        env.events().publish((symbol_short!("init"), owner), token);
+        VaultInitialized { owner, token }.publish(&env);
         Ok(())
     }
 
@@ -88,7 +93,11 @@ impl HeirSwitchContract {
         env.storage().persistent().set(&DataKey::Vault, &state);
         Self::bump_ttl(&env);
 
-        env.events().publish((symbol_short!("deposit"), state.owner), amount);
+        VaultDeposited {
+            owner: state.owner,
+            amount,
+        }
+        .publish(&env);
         Ok(state.locked_principal)
     }
 
@@ -106,7 +115,11 @@ impl HeirSwitchContract {
         env.storage().persistent().set(&DataKey::Vault, &state);
         Self::bump_ttl(&env);
 
-        env.events().publish((symbol_short!("alive"), state.owner), now);
+        HeartbeatRecorded {
+            owner: state.owner,
+            timestamp: now,
+        }
+        .publish(&env);
         Ok(now.saturating_add(state.inactivity_seconds))
     }
 
@@ -148,7 +161,11 @@ impl HeirSwitchContract {
         env.storage().persistent().set(&DataKey::Vault, &state);
         Self::bump_ttl(&env);
 
-        env.events().publish((symbol_short!("g_ext"), guardian), now);
+        GuardianExtended {
+            guardian,
+            timestamp: now,
+        }
+        .publish(&env);
         Ok(now.saturating_add(state.inactivity_seconds))
     }
 
@@ -176,7 +193,11 @@ impl HeirSwitchContract {
         env.storage().persistent().set(&DataKey::Vault, &state);
         Self::bump_ttl(&env);
 
-        env.events().publish((symbol_short!("o_wdraw"), state.owner), amount);
+        OwnerWithdrawn {
+            owner: state.owner,
+            amount,
+        }
+        .publish(&env);
         Ok(state.locked_principal)
     }
 
@@ -216,7 +237,7 @@ impl HeirSwitchContract {
         state.total_claimed += payout;
         env.storage().persistent().set(&claim_key, &true);
         env.storage().persistent().set(&DataKey::Vault, &state);
-        env.events().publish((symbol_short!("claimed"), heir), payout);
+        HeirClaimed { heir, payout }.publish(&env);
         Ok(payout)
     }
 
@@ -250,7 +271,11 @@ impl HeirSwitchContract {
         state.last_heartbeat = env.ledger().timestamp();
         env.storage().persistent().set(&DataKey::Vault, &state);
         Self::bump_ttl(&env);
-        env.events().publish((symbol_short!("u_heirs"), state.owner), sum_bps);
+        HeirsUpdated {
+            owner: state.owner,
+            total_bps: sum_bps,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -267,7 +292,7 @@ impl HeirSwitchContract {
         state.last_heartbeat = env.ledger().timestamp();
         env.storage().persistent().set(&DataKey::Vault, &state);
         Self::bump_ttl(&env);
-        env.events().publish((symbol_short!("guard"), state.owner), ());
+        GuardianUpdated { owner: state.owner }.publish(&env);
         Ok(())
     }
 
@@ -309,7 +334,7 @@ impl HeirSwitchContract {
         state.last_heartbeat = env.ledger().timestamp();
         env.storage().persistent().set(&DataKey::Vault, &state);
         Self::bump_ttl(&env);
-        env.events().publish((symbol_short!("u_win"),), new_window_seconds);
+        InactivityWindowUpdated { new_window_seconds }.publish(&env);
         Ok(new_window_seconds)
     }
 
