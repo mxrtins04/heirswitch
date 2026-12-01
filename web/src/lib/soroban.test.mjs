@@ -12,6 +12,7 @@ test("heirswitch soroban RPC builder exports typed recovery vault call builders"
     "buildClaimHeirShareCall",
     "simulateTransactionXdr",
     "submitSwitchCall",
+    "fetchVaultStateRpc",
   ]) {
     assert.ok(src.includes(`export function ${fn}`) || src.includes(`export async function ${fn}`), `missing ${fn}`);
   }
