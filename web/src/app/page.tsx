@@ -7,6 +7,7 @@ import {
   buildDepositCall,
   buildGuardianExtendCall,
   buildHeartbeatCall,
+  fetchVaultStateRpc,
   submitSwitchCall,
   SwitchCallSpec,
   TESTNET_CONFIG,
@@ -114,11 +115,36 @@ export default function HeirSwitchDashboard() {
 
   return (
     <main style={{ maxWidth: 900, margin: "2rem auto", fontFamily: "system-ui, sans-serif", padding: "0 1rem" }}>
-      <header style={{ marginBottom: "1rem" }}>
-        <h1 style={{ margin: 0 }}>HeirSwitch</h1>
-        <p style={{ margin: "0.25rem 0 0", color: "#475569" }}>
-          TTL-Aware Dead-Man&apos;s Switch &amp; Multi-Heir Asset Recovery Vault on Soroban
-        </p>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+        <div>
+          <h1 style={{ margin: 0 }}>HeirSwitch</h1>
+          <p style={{ margin: "0.25rem 0 0", color: "#475569" }}>
+            TTL-Aware Dead-Man&apos;s Switch &amp; Multi-Heir Asset Recovery Vault on Soroban
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Sync recovery vault state from Soroban RPC"
+          onClick={async () => {
+            const res = await fetchVaultStateRpc(TESTNET_CONFIG, vault.owner);
+            setBanner(
+              res.live
+                ? `Synced live Soroban RPC ledger #${res.latestLedger}.`
+                : `RPC sync status: ${res.reason ?? "offline demo mode"}`
+            );
+          }}
+          style={{
+            padding: "0.5rem 0.9rem",
+            borderRadius: 8,
+            border: "1px solid #cbd5e1",
+            background: "#fff",
+            color: "#0f172a",
+            cursor: "pointer",
+            fontWeight: 600,
+          }}
+        >
+          Sync RPC
+        </button>
       </header>
 
       <VaultStatusBanner
@@ -128,15 +154,17 @@ export default function HeirSwitchDashboard() {
       />
 
       {banner && (
-        <div style={{ padding: "0.65rem 1rem", marginBottom: "1rem", borderRadius: 8, background: "#f1f5f9", border: "1px solid #cbd5e1" }}>
+        <div role="status" aria-live="polite" style={{ padding: "0.65rem 1rem", marginBottom: "1rem", borderRadius: 8, background: "#f1f5f9", border: "1px solid #cbd5e1" }}>
           {banner}
         </div>
       )}
 
-      <nav style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem" }}>
+      <nav role="tablist" aria-label="HeirSwitch sections" style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
         {(["owner", "guardian", "heirs", "receipts"] as const).map((t) => (
           <button
             key={t}
+            role="tab"
+            aria-selected={tab === t}
             onClick={() => setTab(t)}
             style={{
               padding: "0.5rem 1rem",
