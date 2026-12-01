@@ -270,3 +270,43 @@ fn test_auth_failure_unauthorized_claim_heir_share_panics() {
     env.set_auths(&[]);
     client.claim_heir_share(&heir);
 }
+
+#[test]
+fn test_contract_events_emitted_and_double_claim_or_non_heir_rejected() {
+    use soroban_sdk::testutils::Events;
+
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().with_mut(|l| l.timestamp = 2_000_000);
+    let (client, token_id, _token, token_admin) = setup(&env);
+    let owner = Address::generate(&env);
+    let heir = Address::generate(&env);
+    let stranger = Address::generate(&env);
+    token_admin.mint(&owner, &500_0000000);
+
+    let heirs = vec![&env, HeirShare { heir: heir.clone(), share_bps: 10_000 }];
+    client.init(&owner, &token_id, &86_400, &heirs, &None);
+    client.deposit(&500_0000000);
+
+    // Premature claim rejected
+    assert_eq!(
+        client.try_claim_heir_share(&heir),
+        Err(Ok(SwitchError::VaultStillActive))
+    );
+
+    env.ledger().with_mut(|l| l.timestamp += 86_401);
+
+    // Stranger claim rejected
+    assert_eq!(
+        client.try_claim_heir_share(&stranger),
+        Err(Ok(SwitchError::HeirNotFound))
+    );
+
+    // Valid heir claim succeeds and emits #[contractevent], second claim rejected
+    assert_eq!(client.claim_heir_share(&heir), 500_0000000);
+    assert!(!env.events().all().events().is_empty());
+    assert_eq!(
+        client.try_claim_heir_share(&heir),
+        Err(Ok(SwitchError::AlreadyClaimed))
+    );
+}
