@@ -1,8 +1,7 @@
-/target
-web/node_modules
-web/.next
+node_modules/
+dist/
+*.log
 .env
 .env.local
-*.wasm
-!fixtures/*.wasm
-test_snapshots/
+kit-*.json
+evidence*.json
