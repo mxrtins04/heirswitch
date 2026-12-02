@@ -4,16 +4,16 @@
   "description": "Non-custodial CAP-21 account recovery SDK and CLI for existing Stellar G-accounts (deterministic Recovery Kits, read-only drift verification, and safe fee-bumped execution).",
   "license": "MIT OR Apache-2.0",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
     }
   },
   "bin": {
-    "stellar-recovery": "./dist/cli.js"
+    "stellar-recovery": "./dist/src/cli.js"
   },
   "files": [
     "dist",
