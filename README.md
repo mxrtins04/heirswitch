@@ -37,4 +37,6 @@ Save the outer envelope returned by the heir's signing tool as `signed.xdr`. Mat
 - [Competitor review](docs/COMPETITOR_ANALYSIS.md) and [Drips readiness](docs/DRIPS_READINESS.md)
 - [Contribution guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md)
 
-The package is private. Its metadata lists MIT OR Apache-2.0. The maintainer still needs to confirm the rights, license scope, and copyright notice before adding the license files. [Licensing decision](docs/DRIPS_READINESS.md#licensing)
+## License
+
+Apache-2.0 applies to this toolkit and the archived HeirSwitch vault, including its historical contributions. The npm package is private. [License text](LICENSE) · [Scope and attribution](docs/LICENSING.md)

@@ -7,4 +7,4 @@
 - A healthy snapshot cannot guarantee inclusion. Another transaction can change the source sequence or signer state, and a new ledger can change fees or reserves. The provider and host clock are part of the trust model.
 - A missing signer plus a rotated account is evidence consistent with consumption. Confirm the transaction by hash before declaring the recovery complete. Horizon history may be pruned.
 - Post-submission transport errors can hide a completed transaction. Inspect the outer hash before retrying. A failed applied transaction can consume sequence or a one-time signer.
-- Wallet matrix applies only to recorded versions and networks. Testnet validation gives no Mainnet or hardware-wallet assurance. Package publication remains disabled pending release review and licensing confirmation.
+- Wallet matrix applies only to recorded versions and networks. Testnet validation gives no Mainnet or hardware-wallet assurance. Package publication remains disabled pending release review.

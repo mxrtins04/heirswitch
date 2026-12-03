@@ -57,3 +57,5 @@ Do not deploy the archived contract or frontend to Mainnet or treat them as prod
 ## Current implementation
 
 The above records the vault retirement and early pivot. The hardened TypeScript implementation, current proof and remaining release gates are described in [Drips readiness](docs/DRIPS_READINESS.md) and [final test evidence](docs/FINAL_TEST_EVIDENCE.md).
+
+The repository uses [Apache-2.0](LICENSE), including the archived vault and its historical contributions. The [licensing record](docs/LICENSING.md) describes the scope.

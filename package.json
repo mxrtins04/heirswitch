@@ -2,7 +2,7 @@
   "name": "stellar-preauth-recovery",
   "version": "0.1.0",
   "description": "Non-custodial CAP-21 account recovery SDK and CLI for existing Stellar G-accounts (deterministic Recovery Kits, read-only drift verification, and safe fee-bumped execution).",
-  "license": "MIT OR Apache-2.0",
+  "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -18,7 +18,8 @@
   "files": [
     "dist/src",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22.12.0"

@@ -2,11 +2,11 @@
 
 **CONDITIONALLY READY — NAMED BLOCKERS REMAIN**
 
-The flagship recovery flow has Testnet evidence. The repository is available for technical inspection. Before applying, confirm licensing and publish the reviewer patch.
+The flagship recovery flow has Testnet evidence. The repository is available for technical inspection. The maintainer confirmed Apache-2.0 for the whole project. The reviewer and licensing commits await authorized publication and hosted checks for that revision.
 
 ## Published state
 
-The repository is `mxrtins04/heirswitch`. Its default branch is `main`. The verified published commit is `bcae2a138933c4d5e3894d39fde8b384a3c1ec61`. The hosted result below applies to that commit. The final local reviewer patch can be identified with `git rev-parse HEAD`. [Public commit](https://github.com/mxrtins04/heirswitch/commit/bcae2a138933c4d5e3894d39fde8b384a3c1ec61)
+The repository is `mxrtins04/heirswitch`. Its default branch is `main`. The verified published commit is `bcae2a138933c4d5e3894d39fde8b384a3c1ec61`. The hosted result below applies to that commit. The final local candidate can be identified with `git rev-parse HEAD`. [Public commit](https://github.com/mxrtins04/heirswitch/commit/bcae2a138933c4d5e3894d39fde8b384a3c1ec61)
 
 | Evidence | Verified scope |
 | --- | --- |
@@ -16,13 +16,11 @@ The repository is `mxrtins04/heirswitch`. Its default branch is `main`. The veri
 | Independent adoption | Unverified. The retained ledger and wallet checks demonstrate behavior. They provide no evidence of third-party deployment or demand. |
 | npm publication | Private manifest, with no package at the public npm registry name when checked. The package check inspects what an npm tarball would contain. |
 
-The final reviewer patch changes documentation. Its local checks cover the same implementation and lockfile used for public CI. See the [offline and Testnet reproduction guide](REVIEWER_GUIDE.md).
+The local candidate changes documentation, first-party licensing metadata, and the package allowlist check. The implementation and dependency versions match the public CI revision. See the [offline and Testnet reproduction guide](REVIEWER_GUIDE.md).
 
 ## Licensing
 
-The archived vault's final README lists Apache-2.0 OR MIT at `c3debbd`. The Classic toolkit has declared the equivalent MIT OR Apache-2.0 in its package metadata since `fa7465f`. This is evidence of the intended dual-license arrangement. GitHub reports no detected license and the tracked history contains no license text. Git records three author identities on `main`. All post-pivot commits use one of them. Commit attribution does not establish the rights to license the repository and archived history.
-
-The maintainer must confirm who can license the covered material, whether the dual license should cover the current toolkit and archived contributions, and the exact copyright and attribution notice. If the archived work has different terms, record that scope explicitly. Once confirmed, the applicable canonical license texts and notices can be added and checked in the tarball. The current private package metadata remains the documented declaration pending that decision.
+Apache-2.0 applies to the toolkit and the archived vault contributions. The maintainer confirmed authority for that scope and delegated the choice of one license. The root license ships in the package, and the npm manifest and lockfile agree. [License text](../LICENSE) · [Scope and attribution](LICENSING.md)
 
 ## Skeptical review
 
@@ -38,6 +36,6 @@ The maintainer must confirm who can license the covered material, whether the du
 | Wallet support may be overstated. | Acceptable limitation | Two browser-extension paths verified for Testnet arming. Mainnet, Ledger hardware, mobile wallets, additional adapters and wallet signatures for cancellation, heartbeat or FeeBump remain unverified. [Wallet matrix](WALLET_MATRIX.md) |
 | The result cannot be reproduced, or requires a large stack. | Resolved for the supported scope | The public clone uses Node, npm and Git. Offline checks and retained proof inspection are separate from the live run. The live run depends on Testnet Horizon and Friendbot availability. [Reviewer guide](REVIEWER_GUIDE.md) |
 | There is no independent adoption. | Acceptable limitation | Source comparison and protocol tests establish a technical case. Independent users, integrations and demand remain unverified. |
-| Ownership, publication status or instructions are unclear. | Blocker | The public SHA and hosted run are recorded. License authority, scope and notices still need confirmation. The reviewer patch is local pending authorized publication. |
+| The local candidate still needs publication and hosted checks. | Blocker | The licensing decision and scope are recorded. The local candidate awaits authorized publication and hosted verification at its exact SHA. |
 
 Drips documents GitHub App installation, public repository sync and an application to a relevant Wave Program. Organizers decide approval. Issues can be added after repository approval. The engineering classifications above are this repository's assessment. [Drips maintainer guide](https://docs.drips.network/wave/maintainers/participating-in-a-wave/)
