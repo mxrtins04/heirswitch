@@ -53,3 +53,7 @@ Do not deploy the archived contract or frontend to Mainnet or treat them as prod
 - Repository source and Git history preserved intact; no destructive resets or force-pushes.
 - No Drips application submitted; no competitor maintainers contacted.
 - Full competitor comparison preserved in [`docs/COMPETITOR_ANALYSIS.md`](docs/COMPETITOR_ANALYSIS.md).
+
+## Current implementation
+
+The above records the vault retirement and early pivot. The hardened TypeScript implementation, current proof and remaining release gates are described in [Drips readiness](docs/DRIPS_READINESS.md) and [final test evidence](docs/FINAL_TEST_EVIDENCE.md).

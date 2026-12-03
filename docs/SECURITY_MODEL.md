@@ -1,28 +1,22 @@
-# Security Model & Liveness Boundaries
+# Security model
 
-## 1. Protocol Guarantees (Enforced by Stellar Core)
-- **Tamper Resistance:** `SignerKey::PreAuthTx` authorizes only the exact SHA-256 hash of `unsigned_recovery_tx_xdr` under `network_passphrase`. Any 1-bit change fails with `tx_bad_auth`.
-- **Relative Timelock:** CAP-21 `minSeqAge` requires `ledger.closeTime - account.seqTime >= min_account_sequence_age_sec`. Premature attempts fail with `tx_bad_minseq_age_or_gap` without consuming `PreAuthTx`.
-- **Single-Use Consumption:** On successful execution, Stellar Core automatically removes the `PreAuthTx` signer and jumps `account.seqNum` to `target_sequence_number`.
-- **Fee Decoupling:** CAP-15 `FeeBumpTransaction` allows the heir to pay current network fees without modifying the inner `PreAuthTx` hash or requiring XLM headroom on the dormant owner account.
-- **Owner Cancellation:** Owner can revoke recovery instantaneously via `SetOptions(PreAuthTx, weight: 0)` (`stellar-recovery build-cancel`).
+A funded Stellar Classic account adds a PreAuthTx signer representing the network-bound hash of one unsigned recovery transaction. Its SetOptions operation adds the fixed recovery key, sets its weight and all thresholds to the same positive value, and disables the original master key. The supported arming path preserves the original thresholds and master weight. It requires that master key to be the only existing signer and have sufficient weight to operate and cancel.
 
-## 2. Two-Category Liveness Model (Critical Limitation)
-CAP-21 `minSeqAge` tracks `account.seqTime`, NOT human liveness:
-- **Protocol-Observed Activity (Resets Timer):** Transactions where the owner `G...` account is the **outer transaction `sourceAccount`** (ordinary payments, SDEX trades, self-funded Soroban calls, or `BumpSequence`).
-- **Application-Perceived Activity (Does NOT Reset Timer):** Fee-sponsored Soroban `InvokeHostFunction` calls where a relayer is the outer `sourceAccount` and the owner only signs a `SorobanAuthorizationEntry`, multi-source Classic operations where the owner is only an op source, or off-chain logins.
-  - **Mitigation:** Users relying on fee-sponsored wallets must periodically submit a `BumpSequence` heartbeat (`stellar-recovery build-heartbeat`).
+Stellar checks the source's low threshold and the operation's high threshold before applying recovery. It compares the current sequence with the committed range and derives inactivity from ledger close time and the account's last sequence update. Core can consume a one-time signer during application even when a transaction fails. Use the exact transaction result and account state to distinguish completion from failed application. [CAP-21](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0021.md), [Stellar Core transaction application](https://github.com/stellar/stellar-core/blob/v30.0.0/src/transactions/TransactionFrame.cpp).
 
-## 3. Drift Taxonomy (`stellar-recovery verify`)
-| Status | Exit Code | Condition |
-|---|---|---|
-| `HEALTHY` | `0` | All offline and live Horizon invariants pass; recovery executable once `minSeqAge` elapses. |
-| `RECOVERY_BLOCKED` | `1` | Missing/cancelled/consumed `PreAuthTx`, `weight < high_threshold`, `current_seq >= target_seq`, wrong network, missing account, or malformed kit. |
-| `WARNING` | `2` | Recovery still executable, but headroom is low (`<= 100` txs) or thresholds/weights drifted non-breakingly. |
-| `UNKNOWN` | `3` | Horizon unreachable or transient error. Verifier **never** reports `HEALTHY` under uncertainty. |
+Normal transactions using the owner as the sequence-bearing source advance sequence time on ledger. A FeeBump has a separate fee source and leaves the inner source as the sequence-bearing account. A successful heartbeat consumes a sequence and a fee paid by the owner in its standard envelope. An off-chain login, operation-only source or a standalone Soroban authorization does not advance that account's sequence time. A transaction rejected before inclusion carries no heartbeat assurance. Some applied failed transactions can advance the sequence.
 
-## 4. Residual Risks
-- **Blind-Signing Risk on Arming Tx:** Wallets displaying `SetOptions(PreAuthTx)` only show the 32-byte `T...` hash, not the inner recovery XDR. Always run `stellar-recovery verify-offline <kit.json>` and confirm `pre_auth_tx_strkey` matches before signing.
-- **Off-Chain XDR Loss:** Losing `kit.json` permanently bricks on-chain `PreAuthTx` recovery.
-- **Compromised Master Key:** An attacker with the owner's master key can cancel `PreAuthTx` and drain immediately.
-- **Privacy:** Plaintext kits contain no secret keys, but disclose owner/heir public keys and inactivity duration; encrypt kits at rest if privacy matters.
+## Verifier states
+
+| Status | CLI | Meaning |
+| --- | --- | --- |
+| HEALTHY | 0 | Required kit and owner facts are established at a sufficiently recent observation. Review remaining inactivity separately. |
+| RECOVERY_BLOCKED | 1 | Kit invalid, network mismatch, owner absent, required signer or authorization absent, sequence exhausted, reserve insufficient, or signer configuration outside the supported policy. |
+| WARNING | 2 | Known nonblocking threshold or signer-weight drift, or low remaining sequence headroom. |
+| UNKNOWN | 3 | Required Horizon metadata could not be established. |
+
+Horizon is a trust dependency. The verifier checks network identity, account response ledger, ingestion lag, and ledger close time to reject stale or mismatched observations. A synchronized dishonest endpoint can still lie. Results are observations, and concurrent transactions may change eligibility. The toolkit uses a 60-second ledger-age limit and permits a root-reported ingester lag of at most two ledgers. Keep the host clock synchronized.
+
+CAP-15 allows the heir to pay using a separate envelope while preserving the signed inner identity. The executor checks enough fee-source balance for the bid and validates the heir signature before posting. Surge pricing can change. Stellar itself permits other fee payers and direct submission by a holder of the kit once eligible. Exact destination binding makes disclosure a timing risk. Store kits as confidential records. [CAP-15](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0015.md).
+
+Owner cancellation takes effect after confirmation. Recovery and cancellation race at the ledger. Review the matching PreAuthTx and separate recovery destination before authorizing arming. The kit conveys no evidence of death, incapacity or legal beneficiary status.
