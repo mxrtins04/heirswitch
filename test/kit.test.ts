@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Account, Asset, Keypair, Memo, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
   assertMainnetGuard,
   buildArmRecoveryTransaction,
@@ -9,6 +9,8 @@ import {
   buildUnsignedRecoveryTransaction,
   exportRecoveryKit,
   verifyRecoveryKitOffline,
+  parseRecoveryKit,
+  serializeRecoveryKit,
 } from "../src/index.js";
 
 const TESTNET = Networks.TESTNET;
@@ -153,4 +155,81 @@ test("builds valid arm, cancel, and heartbeat unsigned transactions and enforces
 
   assert.throws(() => assertMainnetGuard(Networks.PUBLIC, false), /Mainnet safety guard/);
   assert.doesNotThrow(() => assertMainnetGuard(Networks.PUBLIC, true));
+});
+
+test("canonical serialization round-trips independently of JSON field order", () => {
+  const kit = makeValidKit();
+  const canonical = serializeRecoveryKit(kit);
+  const reversed = Object.fromEntries(Object.entries(kit).reverse()) as typeof kit;
+  assert.equal(serializeRecoveryKit(reversed), canonical);
+  assert.deepEqual(parseRecoveryKit(canonical), kit);
+  const tx = TransactionBuilder.fromXDR(kit.unsigned_recovery_tx_xdr, TESTNET);
+  assert.equal(StrKey.encodePreAuthTx(tx.hash()), kit.pre_auth_tx_strkey);
+  assert.equal(tx.toXDR(), kit.unsigned_recovery_tx_xdr);
+});
+
+test("duplicate, unknown, ill-typed and oversized kit fields are rejected", () => {
+  const kit = makeValidKit();
+  const json = serializeRecoveryKit(kit);
+  assert.throws(() => parseRecoveryKit(json.replace('"low": 1', '"low": 2, "\\u006cow": 1')), /Duplicate/);
+  assert.throws(() => parseRecoveryKit(json.replace('{', '{"format_version": "other",')), /Duplicate/);
+  assert.throws(() => parseRecoveryKit(json + " ".repeat(16_384)), /exceeds/);
+  for (const overrides of [
+    { format_version: 1 }, { target_sequence_number: 1500 }, { min_account_sequence: "01000" },
+    { min_account_sequence_age_sec: "86400" }, { recovery_instructions: [false] },
+    { expected_thresholds: { low: 1, med: 1, high: 2, extra: 1 } },
+    { expected_signer_weight: 0 }, { created_at_utc: "2026-02-30T12:00:00.000Z" },
+    { unknown: "field" }, { unsigned_recovery_tx_xdr: "not base64" },
+  ]) assert.equal(verifyRecoveryKitOffline({ ...kit, ...overrides }).ok, false);
+});
+
+test("a rehashed envelope with extra operations or stronger preconditions is still rejected", () => {
+  const kit = makeValidKit();
+  for (const mutation of ["payment", "source", "thresholds", "ledger-gap", "expiry", "memo"]) {
+    const builder = new TransactionBuilder(new Account(OWNER.publicKey(), "1499"), {
+      fee: "500", networkPassphrase: TESTNET, minAccountSequence: "1000",
+      minAccountSequenceAge: 86_400n, minAccountSequenceLedgerGap: mutation === "ledger-gap" ? 6 : 0,
+    }).addOperation(Operation.setOptions({
+      signer: { ed25519PublicKey: HEIR.publicKey(), weight: 2 },
+      masterWeight: mutation === "thresholds" ? 2 : 0,
+      lowThreshold: 2, medThreshold: 2, highThreshold: 2,
+      source: mutation === "source" ? OTHER.publicKey() : undefined,
+    }));
+    if (mutation === "payment") {
+      builder.addOperation(Operation.payment({ destination: OTHER.publicKey(), asset: Asset.native(), amount: "1" }));
+    }
+    if (mutation === "memo") builder.addMemo(Memo.text("modified"));
+    const tx = builder.setTimeout(mutation === "expiry" ? 30 : 0).build();
+    const candidate = { ...kit, unsigned_recovery_tx_xdr: tx.toXDR(),
+      tx_hash_sha256: Buffer.from(tx.hash()).toString("hex"), pre_auth_tx_strkey: StrKey.encodePreAuthTx(tx.hash()) };
+    assert.equal(verifyRecoveryKitOffline(candidate).ok, false, mutation);
+  }
+});
+
+test("independently pinned network, owner and heir reject whole-kit substitution", () => {
+  const kit = makeValidKit();
+  assert.equal(verifyRecoveryKitOffline(kit, { expectedDestination: OTHER.publicKey() }).ok, false);
+  assert.equal(verifyRecoveryKitOffline(kit, { expectedOwner: OTHER.publicKey() }).ok, false);
+  assert.equal(verifyRecoveryKitOffline(kit, { expectedNetworkPassphrase: Networks.PUBLIC }).ok, false);
+});
+
+test("valid varying sequences, ages and weights round-trip and mutated XDR fails", () => {
+  const options = {
+    ownerPublicKey: OWNER.publicKey(), recoveryDestination: HEIR.publicKey(), networkPassphrase: TESTNET,
+    currentSequence: "1000", inactivitySeconds: 1,
+  };
+  for (let sample = 0; sample < 48; sample++) {
+    const tx = buildUnsignedRecoveryTransaction({ ...options, currentSequence: String(1000 + sample * 117),
+      inactivitySeconds: sample * sample + 1, sequenceHeadroom: BigInt(sample * 89 + 2), signerWeight: sample + 1 });
+    const kit = exportRecoveryKit({ recoveryTx: tx, ...options, createdAtUtc: "2026-12-03T00:00:00.000Z" });
+    assert.deepEqual(parseRecoveryKit(serializeRecoveryKit(kit)), kit);
+    const mutated = Buffer.from(kit.unsigned_recovery_tx_xdr, "base64");
+    mutated[(sample * 29) % mutated.length] ^= 1 << (sample % 8);
+    assert.equal(verifyRecoveryKitOffline({ ...kit, unsigned_recovery_tx_xdr: mutated.toString("base64") }).ok, false);
+  }
+  for (const overrides of [
+    { currentSequence: "-1" }, { currentSequence: "9223372036854775806" }, { currentSequence: "4294967294", sequenceHeadroom: 2n },
+    { sequenceHeadroom: 1n }, { inactivitySeconds: 0 }, { inactivitySeconds: Number.MAX_SAFE_INTEGER + 1 },
+    { innerFeeStroops: "4294967296" }, { recoveryDestination: OWNER.publicKey() },
+  ]) assert.throws(() => buildUnsignedRecoveryTransaction({ ...options, ...overrides }));
 });

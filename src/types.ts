@@ -63,6 +63,9 @@ export interface ObservedLedger {
   sequence: number;
   closed_at: string;
   closed_at_unix: number;
+  protocol_version: number;
+  base_reserve_in_stroops: number;
+  base_fee_in_stroops: number;
 }
 
 export interface VerificationReport {

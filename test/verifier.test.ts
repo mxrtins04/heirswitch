@@ -13,6 +13,8 @@ import {
 const TESTNET = Networks.TESTNET;
 const OWNER = Keypair.random();
 const HEIR = Keypair.random();
+const NOW = Math.floor(Date.now() / 1000);
+const SEQUENCE_TIME = NOW - 120;
 
 function makeKit() {
   const tx = buildUnsignedRecoveryTransaction({
@@ -42,26 +44,50 @@ function makeAdapter(overrides: Partial<{
   thresholds: { low_threshold: number; med_threshold: number; high_threshold: number };
   signers: Array<{ key: string; type: string; weight: number }>;
   throwOnRoot: boolean;
+  accountLedger: number;
+  accountId: string;
+  balance: string;
+  sponsored: number;
+  sequenceLedger: number;
+  ledgerSequence: number;
 }>): HorizonSnapshotAdapter {
   const kit = makeKit();
   return {
     async fetchRoot() {
       if (overrides.throwOnRoot) throw new Error("ECONNREFUSED");
-      return { network_passphrase: overrides.network ?? TESTNET };
+      return { network_passphrase: overrides.network ?? TESTNET, ingest_latest_ledger: 500_000, core_latest_ledger: 500_000 };
     },
-    async fetchLatestLedger() {
+    async fetchLedger() {
       return {
-        sequence: 500_000,
-        closed_at: new Date((overrides.ledgerTime ?? 2_000_050) * 1000).toISOString(),
-        closed_at_unix: overrides.ledgerTime ?? 2_000_050,
+        sequence: overrides.ledgerSequence ?? 500_000,
+        closed_at: new Date((overrides.ledgerTime ?? NOW) * 1000).toISOString(),
+        closed_at_unix: overrides.ledgerTime ?? NOW,
+        base_reserve_in_stroops: 5_000_000, base_fee_in_stroops: 100,
+        protocol_version: 30,
       };
     },
-    async fetchAccount() {
-      if (overrides.exists === false) return { exists: false, http_status: 404 };
+    async fetchAccount(accountId) {
+      const ledger = overrides.accountLedger ?? 500_000;
+      if (overrides.exists === false) return { exists: false, ledger };
+      if (accountId === HEIR.publicKey()) return {
+        exists: true, ledger, account_id: accountId, sequence: "1000", sequence_time: null,
+        sequence_ledger: 0, last_modified_ledger: 499_999, subentry_count: 0, num_sponsoring: 0, num_sponsored: 0,
+        balances: [{ asset_type: "native", balance: "100.0000000", selling_liabilities: "0.0000000" }],
+        thresholds: { low_threshold: 1, med_threshold: 1, high_threshold: 1 },
+        signers: [{ key: accountId, type: "ed25519_public_key", weight: 1 }],
+      };
       return {
         exists: true,
+        ledger,
+        account_id: overrides.accountId ?? OWNER.publicKey(),
+        sequence_ledger: overrides.sequenceLedger ?? 499_999,
+        last_modified_ledger: 499_999,
+        subentry_count: 2,
+        num_sponsoring: 0,
+        num_sponsored: overrides.sponsored ?? 0,
+        balances: [{ asset_type: "native", balance: overrides.balance ?? "100.0000000", selling_liabilities: "0.0000000" }],
         sequence: overrides.seq ?? "1005",
-        sequence_time: overrides.seqTime === undefined ? "2000000" : overrides.seqTime,
+        sequence_time: overrides.seqTime === undefined ? String(SEQUENCE_TIME) : overrides.seqTime,
         thresholds: overrides.thresholds ?? {
           low_threshold: 1,
           med_threshold: 1,
@@ -184,7 +210,7 @@ test("buildRecoveryFeeBumpTransaction refuses premature or blocked recovery and 
         feeSourcePublicKey: HEIR.publicKey(),
         maxBaseFeeStroops: "2000",
         horizonUrl: "https://mock",
-        adapter: makeAdapter({ ledgerTime: 2_000_050 }),
+        adapter: makeAdapter({ ledgerTime: NOW - 40 }),
       }),
     /inactivity window not yet elapsed/
   );
@@ -195,8 +221,61 @@ test("buildRecoveryFeeBumpTransaction refuses premature or blocked recovery and 
     feeSourcePublicKey: HEIR.publicKey(),
     maxBaseFeeStroops: "2000",
     horizonUrl: "https://mock",
-    adapter: makeAdapter({ ledgerTime: 2_000_120 }),
+    adapter: makeAdapter({ ledgerTime: NOW }),
   });
   assert.equal(feeBump.feeSource, HEIR.publicKey());
   assert.equal(feeBump.signatures.length, 0);
+});
+
+test("incomplete, malformed and stale observations are UNKNOWN", async () => {
+  for (const overrides of [
+    { seqTime: null }, { seqTime: "0" }, { seqTime: "broken" }, { seqTime: String(NOW + 1) },
+    { seq: "1e3" }, { seq: "9223372036854775808" }, { ledgerTime: NOW - 61 },
+    { accountLedger: 499_999 }, { ledgerSequence: 499_999 }, { sequenceLedger: 500_001 },
+    { accountId: HEIR.publicKey() }, { exists: false, accountLedger: NaN }, { balance: "NaN" },
+    { thresholds: { low_threshold: 1, med_threshold: 1, high_threshold: NaN } },
+    { signers: [{ key: OWNER.publicKey(), type: "ed25519_public_key", weight: 1 },
+                { key: OWNER.publicKey(), type: "ed25519_public_key", weight: 1 }] },
+  ]) {
+    const report = await verifyRecoveryHealth(makeKit(), "https://mock", makeAdapter(overrides));
+    assert.equal(report.overall_status, "UNKNOWN", JSON.stringify(overrides));
+  }
+});
+
+test("low source threshold, sequence floor, reserve and extra signers affect recoverability", async () => {
+  const kit = makeKit();
+  const master = { key: OWNER.publicKey(), type: "ed25519_public_key", weight: 4 };
+  const preauth = { key: kit.pre_auth_tx_strkey, type: "preauth_tx", weight: 2 };
+  for (const overrides of [
+    { thresholds: { low_threshold: 3, med_threshold: 1, high_threshold: 2 }, signers: [master, preauth] },
+    { seq: "999" }, { balance: "1.9999999" },
+    { signers: [master, preauth, { key: HEIR.publicKey(), type: "ed25519_public_key", weight: 3 }] },
+    { signers: [{ ...master, weight: 0 }, preauth] },
+    { balance: "1.5000000", sponsored: 1, signers: [master, { ...preauth, sponsor: HEIR.publicKey() }] },
+  ]) {
+    const report = await verifyRecoveryHealth(kit, "https://mock", makeAdapter(overrides));
+    assert.equal(report.overall_status, "RECOVERY_BLOCKED", JSON.stringify(overrides));
+  }
+  for (const overrides of [
+    { thresholds: { low_threshold: 1, med_threshold: 3, high_threshold: 2 }, signers: [master, preauth] },
+    { signers: [master, { ...preauth, weight: 3 }] },
+  ]) {
+    const report = await verifyRecoveryHealth(kit, "https://mock", makeAdapter(overrides));
+    assert.equal(report.overall_status, "WARNING");
+  }
+});
+
+test("FeeBump preserves the unsigned inner envelope and requires explicit offline consent", async () => {
+  const kit = makeKit();
+  const options = { kit, feeSourcePublicKey: HEIR.publicKey(), maxBaseFeeStroops: "2000" };
+  await assert.rejects(buildRecoveryFeeBumpTransaction(options), /Horizon is required/);
+  const outer = await buildRecoveryFeeBumpTransaction({ ...options, skipLiveEligibilityCheck: true });
+  assert.equal(outer.innerTransaction.toXDR(), kit.unsigned_recovery_tx_xdr);
+  assert.equal(outer.fee, "4000");
+  await assert.rejects(buildRecoveryFeeBumpTransaction({ ...options, skipLiveEligibilityCheck: true,
+    feeSourcePublicKey: OWNER.publicKey() }), /Fee source/);
+  for (const fee of ["1", "-2000", "1e5", "4611686018427387904", "0002000"]) {
+    await assert.rejects(buildRecoveryFeeBumpTransaction({ ...options, skipLiveEligibilityCheck: true,
+      maxBaseFeeStroops: fee }));
+  }
 });

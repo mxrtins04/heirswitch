@@ -1,438 +1,311 @@
-import { Horizon } from "@stellar/stellar-sdk";
+import { StrKey } from "@stellar/stellar-sdk";
+import { assertValidThreshold, parseSequence } from "./guards.js";
 import { verifyRecoveryKitOffline } from "./kit.js";
-import {
-  CheckResult,
-  DriftCategory,
-  ObservedLedger,
-  OverallHealthStatus,
-  RecoveryKitV1,
-  VerificationReport,
-} from "./types.js";
+import { CheckResult, ObservedLedger, OverallHealthStatus, RecoveryKitV1, VerificationReport } from "./types.js";
 
 export const LOW_SEQUENCE_HEADROOM_WARN = 100n;
+const MAX_LEDGER_AGE_SECONDS = 60;
+const MAX_INGEST_LAG_LEDGERS = 2;
+
+interface HorizonRoot {
+  network_passphrase: string;
+  core_latest_ledger: number;
+  ingest_latest_ledger: number;
+}
+
+interface AccountState {
+  exists: true;
+  account_id: string;
+  sequence: string;
+  sequence_time: string | null;
+  sequence_ledger: number;
+  last_modified_ledger: number;
+  thresholds: { low_threshold: number; med_threshold: number; high_threshold: number };
+  signers: Array<{ key: string; type: string; weight: number; sponsor?: string }>;
+  subentry_count: number;
+  num_sponsoring: number;
+  num_sponsored: number;
+  balances: Array<{ asset_type: string; balance: string; selling_liabilities?: string }>;
+}
+
+type AccountObservation = { ledger: number } & (AccountState | { exists: false });
 
 export interface HorizonSnapshotAdapter {
-  fetchRoot(): Promise<{ network_passphrase: string }>;
-  fetchLatestLedger(): Promise<ObservedLedger>;
-  fetchAccount(accountId: string): Promise<
-    | {
-        exists: true;
-        sequence: string;
-        sequence_time: string | null;
-        thresholds: {
-          low_threshold: number;
-          med_threshold: number;
-          high_threshold: number;
-        };
-        signers: Array<{ key: string; type: string; weight: number }>;
-        flags: Record<string, boolean>;
-      }
-    | { exists: false; http_status: 404 }
-  >;
+  fetchRoot(): Promise<HorizonRoot>;
+  fetchLedger(sequence: number): Promise<ObservedLedger>;
+  fetchAccount(accountId: string): Promise<AccountObservation>;
 }
 
-export function createHorizonAdapter(
-  horizonUrl: string,
-  timeoutMs = 25_000
-): HorizonSnapshotAdapter {
-  const server = new Horizon.Server(horizonUrl);
+export function horizonEndpoint(horizonUrl: string, path: string): URL {
+  const url = new URL(horizonUrl);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if ((url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
+      url.username || url.password || url.search || url.hash) {
+    throw new Error("Use an HTTPS Horizon URL, or HTTP on loopback");
+  }
+  url.pathname = url.pathname.replace(/\/$/, "") + path;
+  return url;
+}
+
+export function createHorizonAdapter(horizonUrl: string, timeoutMs = 15_000): HorizonSnapshotAdapter {
+  const request = async (path: string) => {
+    const url = horizonEndpoint(horizonUrl, path);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(timeoutMs),
+          cache: "no-store",
+          redirect: "error",
+        });
+        if (attempt || (response.status < 500 && response.status !== 429)) return response;
+        await response.body?.cancel();
+      } catch {
+        if (attempt) throw new Error("Network request to Horizon failed");
+      }
+    }
+    throw new Error("Horizon unavailable");
+  };
   return {
     async fetchRoot() {
-      const res = await fetch(horizonUrl, { signal: AbortSignal.timeout(timeoutMs) });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const json = (await res.json()) as { network_passphrase?: string };
-      if (!json.network_passphrase) {
-        throw new Error("Horizon root response missing network_passphrase");
-      }
-      return { network_passphrase: json.network_passphrase };
+      const res = await request("/");
+      if (!res.ok) throw new Error("Horizon root unavailable");
+      return await res.json() as HorizonRoot;
     },
-    async fetchLatestLedger() {
-      const page = await server.ledgers().order("desc").limit(1).call();
-      const l = page.records[0];
-      if (!l) {
-        throw new Error("Horizon returned no ledgers");
-      }
+    async fetchLedger(sequence) {
+      const res = await request(`/ledgers/${sequence}`);
+      if (!res.ok) throw new Error("Observed ledger unavailable");
+      const ledger = await res.json();
       return {
-        sequence: l.sequence,
-        closed_at: l.closed_at,
-        closed_at_unix: Math.floor(new Date(l.closed_at).getTime() / 1000),
+        sequence: ledger.sequence,
+        closed_at: ledger.closed_at,
+        closed_at_unix: Date.parse(ledger.closed_at) / 1000,
+        protocol_version: ledger.protocol_version,
+        base_reserve_in_stroops: ledger.base_reserve_in_stroops,
+        base_fee_in_stroops: ledger.base_fee_in_stroops,
       };
     },
-    async fetchAccount(accountId: string) {
-      try {
-        const acc = await server.loadAccount(accountId);
-        return {
-          exists: true,
-          sequence: acc.sequenceNumber(),
-          sequence_time: acc.sequence_time ?? null,
-          thresholds: acc.thresholds,
-          signers: acc.signers.map((s) => ({
-            key: s.key,
-            type: s.type,
-            weight: s.weight,
-          })),
-          flags: {
-            auth_required: Boolean(acc.flags.auth_required),
-            auth_revocable: Boolean(acc.flags.auth_revocable),
-            auth_immutable: Boolean(acc.flags.auth_immutable),
-            auth_clawback_enabled: Boolean(acc.flags.auth_clawback_enabled),
-          },
-        };
-      } catch (err: unknown) {
-        const status = (err as { response?: { status?: number } })?.response?.status;
-        if (status === 404) {
-          return { exists: false, http_status: 404 };
-        }
-        throw err;
-      }
+    async fetchAccount(accountId) {
+      if (!StrKey.isValidEd25519PublicKey(accountId)) throw new Error("Invalid account public key");
+      const res = await request(`/accounts/${accountId}`);
+      const header = res.headers.get("Latest-Ledger");
+      const ledger = header && /^[1-9][0-9]{0,9}$/.test(header) ? Number(header) : NaN;
+      if (res.status === 404) return { exists: false, ledger };
+      if (!res.ok) throw new Error("Horizon account unavailable");
+      return { ...await res.json() as AccountState, exists: true, ledger };
     },
   };
 }
 
-/**
- * Map OverallHealthStatus to deterministic CLI exit codes:
- *   0 = HEALTHY
- *   1 = RECOVERY_BLOCKED
- *   2 = WARNING
- *   3 = UNKNOWN
- */
-export function healthStatusExitCode(status: OverallHealthStatus): number {
-  switch (status) {
-    case "HEALTHY":
-      return 0;
-    case "RECOVERY_BLOCKED":
-      return 1;
-    case "WARNING":
-      return 2;
-    case "UNKNOWN":
-      return 3;
-  }
+function uint(value: unknown, max = 0xffffffff): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max;
 }
 
-/**
- * Conservative, read-only Drift & Health Verifier.
- * Never reports HEALTHY when required on-chain or kit facts cannot be established.
- */
-export async function verifyRecoveryHealth(
-  kit: unknown,
-  horizonUrl: string,
-  adapter?: HorizonSnapshotAdapter
-): Promise<VerificationReport> {
-  const verifiedAtUtc = new Date().toISOString();
-  const checks: CheckResult[] = [];
-  const reasons: string[] = [];
+function stroops(amount: unknown): bigint {
+  if (typeof amount !== "string" || !/^\d{1,12}\.\d{7}$/.test(amount)) {
+    throw new Error("Malformed native balance");
+  }
+  return BigInt(amount.replace(".", ""));
+}
 
-  const pushCheck = (
-    name: string,
-    status: "PASS" | "WARN" | "FAIL",
-    category: DriftCategory,
-    detail: string
-  ) => {
-    checks.push({ name, status, category, detail });
-    if (status === "FAIL" || status === "WARN") {
-      reasons.push(`${name}: ${detail}`);
+function validateAccount(state: AccountState, address: string, ledger: ObservedLedger, requireSequenceTime: boolean) {
+  const uninitializedTime = !requireSequenceTime &&
+    (state.sequence_time == null || state.sequence_time === "0") &&
+    (state.sequence_ledger == null || state.sequence_ledger === 0);
+  const validTime = typeof state.sequence_time === "string" &&
+    /^[1-9][0-9]{0,12}$/.test(state.sequence_time) && Number(state.sequence_time) <= ledger.closed_at_unix &&
+    uint(state.sequence_ledger, state.last_modified_ledger) && state.sequence_ledger > 0;
+  if (state.account_id !== address ||
+      !uint(state.last_modified_ledger, ledger.sequence) || state.last_modified_ledger === 0 ||
+      (!uninitializedTime && !validTime)) {
+    throw new Error("Inconsistent account identity or sequence metadata");
+  }
+  const sequence = parseSequence(state.sequence);
+  const { low_threshold, med_threshold, high_threshold } = state.thresholds;
+  assertValidThreshold(low_threshold, "low");
+  assertValidThreshold(med_threshold, "med");
+  assertValidThreshold(high_threshold, "high");
+
+  const validators = new Map([
+    ["ed25519_public_key", StrKey.isValidEd25519PublicKey],
+    ["preauth_tx", (key: string) => StrKey.decodePreAuthTx(key).length === 32],
+    ["sha256_hash", (key: string) => StrKey.decodeSha256Hash(key).length === 32],
+    ["ed25519_signed_payload", StrKey.isValidSignedPayload],
+  ]);
+  const keys = new Set<string>();
+  if (!Array.isArray(state.signers) || state.signers.length > 21) throw new Error("Invalid signers");
+  for (const { key, type, weight, sponsor } of state.signers) {
+    if (typeof key !== "string" || !validators.get(type)?.(key) || keys.has(key) ||
+        !uint(weight, 255) || (weight === 0 && key !== address) ||
+        (sponsor !== undefined && (typeof sponsor !== "string" || !StrKey.isValidEd25519PublicKey(sponsor)))) {
+      throw new Error("Malformed or duplicate account signer");
     }
+    keys.add(key);
+  }
+  if (!keys.has(address)) throw new Error("Missing master signer");
+  if (!uint(state.subentry_count) || !uint(state.num_sponsoring) || !uint(state.num_sponsored) ||
+      state.subentry_count < keys.size - 1 || state.num_sponsored > state.subentry_count + 2) {
+    throw new Error("Malformed reserve accounting");
+  }
+  const native = state.balances.filter((balance) => balance.asset_type === "native");
+  if (native.length !== 1) throw new Error("Missing or duplicate native balance");
+  const available = stroops(native[0].balance) - stroops(native[0].selling_liabilities);
+  if (available < 0n) throw new Error("Inconsistent native balance and selling liabilities");
+  return {
+    sequence,
+    sequenceTime: Number(state.sequence_time),
+    available,
+    reserveUnits: BigInt(2 + state.subentry_count + state.num_sponsoring - state.num_sponsored),
   };
+}
+
+/** Read and validate an account and the ledger reported by the same Horizon account response. */
+export async function readHorizonSnapshot(
+  address: string, network: string, client: HorizonSnapshotAdapter, requireSequenceTime = true,
+) {
+  const root = await client.fetchRoot();
+  if (!root || typeof root.network_passphrase !== "string" || !root.network_passphrase.trim()) {
+    throw new Error("Missing Horizon network");
+  }
+  if (root.network_passphrase !== network) return { kind: "wrong-network" as const };
+  const account = await client.fetchAccount(address);
+  if (!uint(root.core_latest_ledger) || !uint(root.ingest_latest_ledger) ||
+      !uint(account.ledger) || !account.ledger ||
+      account.ledger < root.ingest_latest_ledger ||
+      account.ledger + MAX_INGEST_LAG_LEDGERS < root.core_latest_ledger) {
+    throw new Error("Missing or lagging Horizon ingestion position");
+  }
+
+  const ledger = await client.fetchLedger(account.ledger);
+  const age = Date.now() / 1000 - ledger.closed_at_unix;
+  if (ledger.sequence !== account.ledger || !Number.isSafeInteger(ledger.closed_at_unix) ||
+      Date.parse(ledger.closed_at) / 1000 !== ledger.closed_at_unix ||
+      age > MAX_LEDGER_AGE_SECONDS || age < -5 || !uint(ledger.protocol_version) ||
+      ledger.protocol_version < 19 || !uint(ledger.base_reserve_in_stroops) || !ledger.base_reserve_in_stroops ||
+      !uint(ledger.base_fee_in_stroops) || !ledger.base_fee_in_stroops) {
+    throw new Error("Stale, inconsistent, or unsupported Horizon ledger");
+  }
+  if (account.exists === false) return { kind: "missing-account" as const, ledger };
+  if (account.exists !== true) throw new Error("Missing account observation");
+  return { kind: "account" as const, ledger, account, ...validateAccount(account, address, ledger, requireSequenceTime) };
+}
+
+export function healthStatusExitCode(status: OverallHealthStatus): number {
+  return { HEALTHY: 0, RECOVERY_BLOCKED: 1, WARNING: 2, UNKNOWN: 3 }[status];
+}
+
+/** Assess recoverability at a specific observed ledger. Check remaining inactivity before execution. */
+export async function verifyRecoveryHealth(
+  kit: unknown, horizonUrl: string, adapter?: HorizonSnapshotAdapter,
+): Promise<VerificationReport> {
+  const checks: CheckResult[] = [];
+  const evidence: VerificationReport["evidence"] = { horizon_url: safeHorizonLabel(horizonUrl) };
+  let ledger: ObservedLedger | null = null;
+  const finish = (overall_status: OverallHealthStatus, suggested_action: string): VerificationReport => ({
+    overall_status,
+    severity: { HEALTHY: "NONE", WARNING: "MEDIUM", UNKNOWN: "HIGH", RECOVERY_BLOCKED: "CRITICAL" }[overall_status] as VerificationReport["severity"],
+    checks,
+    reasons: checks.filter((check) => check.status !== "PASS").map((check) => `${check.name}: ${check.detail}`),
+    evidence,
+    last_observed_ledger: ledger,
+    verified_at_utc: new Date().toISOString(),
+    suggested_action,
+  });
+  const check = (name: string, status: CheckResult["status"], detail: string) => checks.push({
+    name, status, detail,
+    category: status === "FAIL" ? "RECOVERY_BREAKING" : status === "WARN" ? "SECURITY_RELEVANT_NON_BREAKING" : "INFO",
+  });
 
   const offline = verifyRecoveryKitOffline(kit);
   if (!offline.ok) {
-    pushCheck(
-      "kit_offline_integrity",
-      "FAIL",
-      "RECOVERY_BREAKING",
-      offline.errors.join("; ")
-    );
-    return {
-      overall_status: "RECOVERY_BLOCKED",
-      severity: "CRITICAL",
-      checks,
-      reasons,
-      evidence: { horizon_url: horizonUrl },
-      last_observed_ledger: null,
-      verified_at_utc: verifiedAtUtc,
-      suggested_action:
-        "Do not use this kit. Re-export or obtain an untampered b1-recovery-kit/v1 file.",
-    };
+    check("kit_offline_integrity", "FAIL", offline.errors.join("; "));
+    return finish("RECOVERY_BLOCKED", "Obtain a valid kit and confirm its identity.");
   }
 
-  const typedKit = kit as RecoveryKitV1;
-  pushCheck(
-    "kit_offline_integrity",
-    "PASS",
-    "INFO",
-    `Valid v1 kit; recomputed PreAuthTx=${offline.decoded?.recomputed_pre_auth_strkey}`
-  );
-
-  const client = adapter ?? createHorizonAdapter(horizonUrl);
-  let root: { network_passphrase: string };
-  let observedLedger: ObservedLedger;
-
+  // Copy all fields used after I/O so the report refers to the validated snapshot of the kit.
+  const plan = kit as RecoveryKitV1;
+  const { owner_public_key: owner, recovery_destination: heir, network_passphrase: network,
+    pre_auth_tx_strkey: preAuth, min_account_sequence_age_sec: minAge, expected_signer_weight: weight } = plan;
+  const target = BigInt(plan.target_sequence_number);
+  const minimum = BigInt(plan.min_account_sequence);
+  const expected = { ...plan.expected_thresholds };
+  evidence.owner_public_key = owner;
+  check("kit_offline_integrity", "PASS", "Verified canonical recovery transaction and signer identity");
+  let snapshot;
   try {
-    [root, observedLedger] = await Promise.all([
-      client.fetchRoot(),
-      client.fetchLatestLedger(),
-    ]);
-  } catch (err) {
-    pushCheck(
-      "horizon_connectivity",
-      "FAIL",
-      "UNKNOWN",
-      `Horizon unreachable: ${err instanceof Error ? err.message : String(err)}`
-    );
-    return {
-      overall_status: "UNKNOWN",
-      severity: "HIGH",
-      checks,
-      reasons,
-      evidence: { horizon_url: horizonUrl, owner_public_key: typedKit.owner_public_key },
-      last_observed_ledger: null,
-      verified_at_utc: verifiedAtUtc,
-      suggested_action:
-        "Retry verification against a reachable Horizon endpoint; never assume HEALTHY offline.",
-    };
+    snapshot = await readHorizonSnapshot(owner, network, adapter ?? createHorizonAdapter(horizonUrl));
+  } catch {
+    checks.push({
+      name: "horizon_snapshot",
+      status: "FAIL",
+      category: "UNKNOWN",
+      detail: "Required account or ledger data was unavailable, stale, malformed, or inconsistent",
+    });
+    return finish("UNKNOWN", "Retry with a synchronized trusted Horizon endpoint.");
+  }
+  if (snapshot.kind === "wrong-network") {
+    check("network_match", "FAIL", "Horizon network differs from the kit");
+    return finish("RECOVERY_BLOCKED", "Use the Horizon endpoint for the kit network.");
+  }
+  ledger = snapshot.ledger;
+  check("network_match", "PASS", "Horizon reports the kit network");
+  if (snapshot.kind === "missing-account") {
+    evidence.http_status = 404;
+    check("owner_account_exists", "FAIL", "Owner account absent at observed ledger");
+    return finish("RECOVERY_BLOCKED", "Check the owner account and its ledger history.");
   }
 
-  if (root.network_passphrase !== typedKit.network_passphrase) {
-    pushCheck(
-      "network_match",
-      "FAIL",
-      "RECOVERY_BREAKING",
-      `Horizon network (${root.network_passphrase}) != kit network (${typedKit.network_passphrase})`
-    );
-    return {
-      overall_status: "RECOVERY_BLOCKED",
-      severity: "CRITICAL",
-      checks,
-      reasons,
-      evidence: {
-        horizon_url: horizonUrl,
-        horizon_network: root.network_passphrase,
-        kit_network: typedKit.network_passphrase,
-        owner_public_key: typedKit.owner_public_key,
-      },
-      last_observed_ledger: observedLedger,
-      verified_at_utc: verifiedAtUtc,
-      suggested_action: "Query the Horizon endpoint matching the kit's network_passphrase.",
-    };
+  const { account, sequence, sequenceTime, available, reserveUnits } = snapshot;
+  const { thresholds, signers } = account;
+  const signer = signers.find(({ key }) => key === preAuth);
+  const master = signers.find(({ key }) => key === owner)!;
+  const destination = signers.find(({ key }) => key === heir);
+  const headroom = target - sequence;
+  const elapsed = ledger.closed_at_unix - sequenceTime;
+  const remaining = Math.max(0, minAge - elapsed);
+  Object.assign(evidence, {
+    current_sequence: sequence.toString(), target_sequence: target.toString(),
+    sequence_headroom: headroom.toString(), sequence_time: sequenceTime,
+    elapsed_inactivity_sec: elapsed, remaining_inactivity_sec: remaining, thresholds, signers,
+  });
+
+  const probablyConsumed = headroom <= 0n && !signer && master.weight === 0 && destination !== undefined;
+  check("sequence_headroom", sequence < minimum || headroom <= 0n ? "FAIL" :
+    headroom <= LOW_SEQUENCE_HEADROOM_WARN ? "WARN" : "PASS",
+  probablyConsumed ? "State consistent with recovery already consumed. Confirm the transaction result." :
+    `Source sequence ${sequence}, permitted interval [${minimum}, ${target})`);
+  check("preauth_signer_present", signer ? "PASS" : "FAIL",
+    signer ? `Matching PreAuthTx weight ${signer.weight}` :
+      "Matching PreAuthTx absent. Inspect transaction history for arming, cancellation or consumption.");
+
+  const authorizationThreshold = Math.max(1, thresholds.low_threshold, thresholds.high_threshold);
+  if (signer) {
+    check("recovery_authorization", signer.weight < authorizationThreshold ? "FAIL" :
+      signer.weight !== weight ? "WARN" : "PASS",
+    `Recovery weight ${signer.weight}, required ${authorizationThreshold}, expected ${weight}`);
   }
-  pushCheck("network_match", "PASS", "INFO", `Matched ${root.network_passphrase}`);
+  check("owner_authorization", master.weight < authorizationThreshold ? "FAIL" : "PASS",
+    "Owner master must cover source and cancellation thresholds");
+  check("owner_signer_policy", signers.some(({ key }) => key !== owner && key !== preAuth) ? "FAIL" : "PASS",
+    "Supported recovery requires the master and this kit's PreAuthTx only");
+  check("threshold_drift", thresholds.low_threshold === expected.low &&
+    thresholds.med_threshold === expected.med && thresholds.high_threshold === expected.high ? "PASS" : "WARN",
+  "Compare live thresholds with the kit's arming assumptions");
 
-  let accountRes;
-  try {
-    accountRes = await client.fetchAccount(typedKit.owner_public_key);
-  } catch (err) {
-    pushCheck(
-      "owner_account_exists",
-      "FAIL",
-      "UNKNOWN",
-      `Failed to load account: ${err instanceof Error ? err.message : String(err)}`
-    );
-    return {
-      overall_status: "UNKNOWN",
-      severity: "HIGH",
-      checks,
-      reasons,
-      evidence: { horizon_url: horizonUrl, owner_public_key: typedKit.owner_public_key },
-      last_observed_ledger: observedLedger,
-      verified_at_utc: verifiedAtUtc,
-      suggested_action: "Retry account fetch against Horizon.",
-    };
+  // Core removes the one-time signer before SetOptions adds the heir. Replacing a sponsored
+  // signer with an unsponsored one raises the owner's reserve by one base reserve.
+  const remainingReserve = (reserveUnits + (signer?.sponsor ? 1n : 0n)) * BigInt(ledger.base_reserve_in_stroops);
+  check("owner_reserve", available < remainingReserve ? "FAIL" : "PASS",
+    `Available ${available} stroops after selling liabilities, required ${remainingReserve}`);
+  check("inactivity_timer", "PASS", `${remaining} seconds remain at the observed ledger`);
+
+  if (checks.some(({ status }) => status === "FAIL")) {
+    return finish("RECOVERY_BLOCKED", "Review the failed checks and confirm ledger history before changing the account.");
   }
+  return finish(checks.some(({ status }) => status === "WARN") ? "WARNING" : "HEALTHY",
+    remaining > 0 ? "Wait for the inactivity period to elapse and recheck before recovery." :
+      "Review any warnings and recheck the live state before submitting.");
+}
 
-  if (!accountRes.exists) {
-    pushCheck(
-      "owner_account_exists",
-      "FAIL",
-      "RECOVERY_BREAKING",
-      "Owner account does not exist on ledger (unfunded or merged)"
-    );
-    return {
-      overall_status: "RECOVERY_BLOCKED",
-      severity: "CRITICAL",
-      checks,
-      reasons,
-      evidence: {
-        horizon_url: horizonUrl,
-        owner_public_key: typedKit.owner_public_key,
-        http_status: 404,
-      },
-      last_observed_ledger: observedLedger,
-      verified_at_utc: verifiedAtUtc,
-      suggested_action: "Verify owner_public_key; account is not present on this ledger.",
-    };
-  }
-  pushCheck(
-    "owner_account_exists",
-    "PASS",
-    "INFO",
-    `Account ${typedKit.owner_public_key} exists`
-  );
-
-  const currentSeq = BigInt(accountRes.sequence);
-  const targetSeq = BigInt(typedKit.target_sequence_number);
-  const minSeq = BigInt(typedKit.min_account_sequence);
-  const seqHeadroom = targetSeq - currentSeq;
-  const seqTime = accountRes.sequence_time ? Number(accountRes.sequence_time) : null;
-  const elapsedSec =
-    seqTime !== null ? Math.max(0, observedLedger.closed_at_unix - seqTime) : null;
-  const remainingSec =
-    elapsedSec !== null
-      ? Math.max(0, Number(typedKit.min_account_sequence_age_sec) - elapsedSec)
-      : null;
-
-  const preAuthSigner = accountRes.signers.find(
-    (s) => s.type === "preauth_tx" && s.key === typedKit.pre_auth_tx_strkey
-  );
-  const destSigner = accountRes.signers.find(
-    (s) => s.type === "ed25519_public_key" && s.key === typedKit.recovery_destination
-  );
-  const masterSigner = accountRes.signers.find((s) => s.key === typedKit.owner_public_key);
-
-  let blocked = false;
-  let warned = false;
-
-  if (currentSeq >= targetSeq) {
-    blocked = true;
-    const likelyConsumed = !preAuthSigner && Boolean(destSigner) && (masterSigner?.weight ?? 0) === 0;
-    pushCheck(
-      "sequence_headroom",
-      "FAIL",
-      "RECOVERY_BREAKING",
-      likelyConsumed
-        ? `Recovery already consumed: current_seq (${currentSeq}) >= target_seq (${targetSeq}), PreAuthTx removed, destination signer active`
-        : `Target sequence exhausted: current_seq (${currentSeq}) >= target_seq (${targetSeq})`
-    );
-  } else if (currentSeq < minSeq) {
-    blocked = true;
-    pushCheck(
-      "sequence_headroom",
-      "FAIL",
-      "RECOVERY_BREAKING",
-      `Current sequence (${currentSeq}) below minAccountSequence (${minSeq})`
-    );
-  } else if (seqHeadroom <= LOW_SEQUENCE_HEADROOM_WARN) {
-    warned = true;
-    pushCheck(
-      "sequence_headroom",
-      "WARN",
-      "SECURITY_RELEVANT_NON_BREAKING",
-      `Low sequence headroom: ${seqHeadroom} transactions remaining before target_seq`
-    );
-  } else {
-    pushCheck(
-      "sequence_headroom",
-      "PASS",
-      "INFO",
-      `${seqHeadroom} transactions remaining before target_seq`
-    );
-  }
-
-  if (!preAuthSigner) {
-    blocked = true;
-    const likelyConsumed =
-      currentSeq >= targetSeq && Boolean(destSigner) && (masterSigner?.weight ?? 0) === 0;
-    pushCheck(
-      "preauth_signer_present",
-      "FAIL",
-      "RECOVERY_BREAKING",
-      likelyConsumed
-        ? `PreAuthTx ${typedKit.pre_auth_tx_strkey} already consumed on execution`
-        : `PreAuthTx ${typedKit.pre_auth_tx_strkey} missing on-chain (never armed or cancelled by owner)`
-    );
-  } else {
-    pushCheck(
-      "preauth_signer_present",
-      "PASS",
-      "INFO",
-      `PreAuthTx ${typedKit.pre_auth_tx_strkey} active on-chain with weight=${preAuthSigner.weight}`
-    );
-
-    const highThreshold = accountRes.thresholds.high_threshold;
-    if (preAuthSigner.weight < highThreshold) {
-      blocked = true;
-      pushCheck(
-        "signer_weight_vs_high_threshold",
-        "FAIL",
-        "RECOVERY_BREAKING",
-        `PreAuthTx weight (${preAuthSigner.weight}) < current high_threshold (${highThreshold}); SetOptions will fail with op_bad_auth`
-      );
-    } else if (preAuthSigner.weight < typedKit.expected_signer_weight) {
-      warned = true;
-      pushCheck(
-        "signer_weight_vs_high_threshold",
-        "WARN",
-        "SECURITY_RELEVANT_NON_BREAKING",
-        `PreAuthTx weight (${preAuthSigner.weight}) satisfies high_threshold (${highThreshold}) but drifted below kit expected weight (${typedKit.expected_signer_weight})`
-      );
-    } else {
-      pushCheck(
-        "signer_weight_vs_high_threshold",
-        "PASS",
-        "INFO",
-        `PreAuthTx weight (${preAuthSigner.weight}) >= high_threshold (${highThreshold})`
-      );
-    }
-  }
-
-  if (
-    accountRes.thresholds.low_threshold !== typedKit.expected_thresholds.low ||
-    accountRes.thresholds.med_threshold !== typedKit.expected_thresholds.med ||
-    accountRes.thresholds.high_threshold !== typedKit.expected_thresholds.high
-  ) {
-    if (!blocked) warned = true;
-    pushCheck(
-      "threshold_drift",
-      "WARN",
-      "SECURITY_RELEVANT_NON_BREAKING",
-      `Thresholds drifted from expected ${typedKit.expected_thresholds.low}/${typedKit.expected_thresholds.med}/${typedKit.expected_thresholds.high} to ${accountRes.thresholds.low_threshold}/${accountRes.thresholds.med_threshold}/${accountRes.thresholds.high_threshold}`
-    );
-  } else {
-    pushCheck("threshold_drift", "PASS", "INFO", "Thresholds match kit assumptions");
-  }
-
-  pushCheck(
-    "inactivity_timer",
-    "PASS",
-    "INFO",
-    seqTime === null
-      ? "Account sequence_time is null (no post-CAP-21 source-account tx yet)"
-      : `seq_time=${seqTime}, elapsed=${elapsedSec}s, remaining=${remainingSec}s (required=${typedKit.min_account_sequence_age_sec}s)`
-  );
-
-  const overallStatus: OverallHealthStatus = blocked
-    ? "RECOVERY_BLOCKED"
-    : warned
-    ? "WARNING"
-    : "HEALTHY";
-  const severity = blocked ? "CRITICAL" : warned ? "MEDIUM" : "NONE";
-  const suggestedAction = blocked
-    ? "Recovery is currently non-executable. Owner must re-arm a fresh Recovery Kit (or confirm recovery already completed)."
-    : warned
-    ? "Recovery is still executable, but account state drifted. Review warnings and consider rotating to a fresh Recovery Kit."
-    : "No action required. Recovery Kit matches live account state.";
-
-  return {
-    overall_status: overallStatus,
-    severity,
-    checks,
-    reasons,
-    evidence: {
-      horizon_url: horizonUrl,
-      owner_public_key: typedKit.owner_public_key,
-      current_sequence: currentSeq.toString(),
-      target_sequence: targetSeq.toString(),
-      sequence_headroom: seqHeadroom.toString(),
-      sequence_time: seqTime,
-      elapsed_inactivity_sec: elapsedSec,
-      remaining_inactivity_sec: remainingSec,
-      thresholds: accountRes.thresholds,
-      signers: accountRes.signers,
-      flags: accountRes.flags,
-    },
-    last_observed_ledger: observedLedger,
-    verified_at_utc: verifiedAtUtc,
-    suggested_action: suggestedAction,
-  };
+function safeHorizonLabel(value: string): string {
+  try { return horizonEndpoint(value, "").origin; } catch { return "invalid Horizon endpoint"; }
 }

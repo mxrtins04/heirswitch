@@ -1,150 +1,207 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { Horizon, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
-  buildArmRecoveryTransaction,
-  buildHeartbeatTransaction,
-  buildRecoveryFeeBumpTransaction,
-  buildUnsignedRecoveryTransaction,
-  exportRecoveryKit,
-  verifyRecoveryHealth,
+  buildRecoveryFeeBumpTransaction, parseRecoveryKit, submitRecoveryFeeBump, verifyRecoveryHealth,
 } from "../src/index.js";
+import lock from "../package-lock.json" with { type: "json" };
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const FRIENDBOT_URL = "https://friendbot.stellar.org";
-const PASSPHRASE = Networks.TESTNET;
+const NETWORK = Networks.TESTNET;
 const server = new Horizon.Server(HORIZON_URL);
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function fund(pubKey: string): Promise<void> {
-  for (let i = 0; i < 3; i++) {
-    try {
-      const res = await fetch(`${FRIENDBOT_URL}?addr=${encodeURIComponent(pubKey)}`, {
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return;
-    } catch (err) {
-      if (i === 2) throw err;
-      await sleep(1500);
-    }
-  }
+async function jsonRequest(url: string) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000), cache: "no-store" });
+  assert.equal(res.ok, true, `GET ${new URL(url).hostname} returned HTTP ${res.status}`);
+  return await res.json();
 }
 
-test("live Stellar Testnet end-to-end: arm -> CLI verify -> heartbeat -> fee-bumped recovery -> post-recovery verification", async () => {
+async function fund(key: Keypair) {
+  return jsonRequest(`${FRIENDBOT_URL}?addr=${key.publicKey()}`);
+}
+
+type Envelope = ReturnType<typeof TransactionBuilder.fromXDR>;
+
+test("Testnet account recovery, owner activity, cancellation, heir control and rejection cases", { timeout: 240_000 }, async (t) => {
   const owner = Keypair.random();
   const heir = Keypair.random();
-  await Promise.all([fund(owner.publicKey()), fund(heir.publicKey())]);
-
-  // 1. Build & arm recovery kit (20s real wall-clock inactivity window)
-  const ownerAcc = await server.loadAccount(owner.publicKey());
-  const initSeq = ownerAcc.sequenceNumber();
-  const recoveryTx = buildUnsignedRecoveryTransaction({
-    ownerPublicKey: owner.publicKey(),
-    recoveryDestination: heir.publicKey(),
-    currentSequence: initSeq,
-    sequenceHeadroom: 1000n,
-    inactivitySeconds: 20,
-    networkPassphrase: PASSPHRASE,
+  const dir = await mkdtemp(join(tmpdir(), "stellar-recovery-e2e-"));
+  const kitPath = join(dir, "kit.json");
+  const source = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { encoding: "utf8" }).trim() !== "";
+  const evidence = {
+    source_commit: source, tracked_source_dirty: dirty, runtime: process.version, sdk: lock.packages["node_modules/@stellar/stellar-sdk"].version,
+    network: NETWORK, horizon: HORIZON_URL, owner: owner.publicKey(), heir: heir.publicKey(),
+    command: "npm run test:testnet", outcome: "incomplete" as "incomplete" | "passed",
+    observations: {} as Record<string, unknown>,
+  };
+  const records = evidence.observations;
+  t.after(async () => {
+    await rm(dir, { recursive: true });
+    if (process.env.TESTNET_EVIDENCE_OUT) {
+      await writeFile(process.env.TESTNET_EVIDENCE_OUT, JSON.stringify(evidence, null, 2) + "\n",
+        { flag: "wx", mode: 0o600 });
+    }
+    console.log(JSON.stringify({ source_commit: source, tracked_source_dirty: dirty, outcome: evidence.outcome,
+      owner: owner.publicKey(), heir: heir.publicKey(),
+      transactions: Object.fromEntries(Object.entries(records).flatMap(([name, value]) =>
+        value && typeof value === "object" && "hash" in value ? [[name, value.hash]] : [])),
+    }));
   });
-  const kit = exportRecoveryKit({
-    recoveryTx,
-    networkPassphrase: PASSPHRASE,
-    ownerPublicKey: owner.publicKey(),
-    recoveryDestination: heir.publicKey(),
-  });
-  const armTx = buildArmRecoveryTransaction({
-    ownerPublicKey: owner.publicKey(),
-    currentSequence: initSeq,
-    recoveryTxHashHex: kit.tx_hash_sha256,
-    networkPassphrase: PASSPHRASE,
-  });
-  armTx.sign(owner);
-  const armRes = await server.submitTransaction(armTx);
-  assert.equal(armRes.successful, true);
 
-  // 2. Write kit to temp file and verify via fresh CLI subprocess
-  const kitPath = path.join(os.tmpdir(), `stellar-recovery-e2e-${Date.now()}.json`);
-  fs.writeFileSync(kitPath, JSON.stringify(kit, null, 2));
-  const cliOut = execFileSync("node", ["dist/src/cli.js", "verify", kitPath, "--horizon", HORIZON_URL], {
-    encoding: "utf8",
-  });
-  const cliReport = JSON.parse(cliOut);
-  assert.equal(cliReport.overall_status, "HEALTHY");
-
-  // 3. Owner submits explicit BumpSequence heartbeat -> resets seqTime
-  await sleep(6000);
-  const beforeHb = await server.loadAccount(owner.publicKey());
-  const hbTx = buildHeartbeatTransaction({
-    ownerPublicKey: owner.publicKey(),
-    currentSequence: beforeHb.sequenceNumber(),
-    networkPassphrase: PASSPHRASE,
-  });
-  hbTx.sign(owner);
-  const hbRes = await server.submitTransaction(hbTx);
-  assert.equal(hbRes.successful, true);
-
-  // 4. Premature FeeBump build must be refused by SDK safety guard
-  await assert.rejects(
-    () =>
-      buildRecoveryFeeBumpTransaction({
-        kit,
-        feeSourcePublicKey: heir.publicKey(),
-        maxBaseFeeStroops: "2000",
-        horizonUrl: HORIZON_URL,
-      }),
-    /inactivity window not yet elapsed/
-  );
-
-  // 5. Wait real wall-clock time until elapsed >= 20s on live Testnet
-  while (true) {
-    const rep = await verifyRecoveryHealth(kit, HORIZON_URL);
-    if ((rep.evidence.remaining_inactivity_sec ?? 1) === 0) break;
-    await sleep(5000);
+  function cli(...args: string[]) {
+    return JSON.parse(execFileSync(process.execPath, ["dist/src/cli.js", ...args], {
+      encoding: "utf8", timeout: 30_000,
+    }));
   }
 
-  // 6. Execute CAP-15 FeeBump recovery paid by heir
-  const feeBump = await buildRecoveryFeeBumpTransaction({
-    kit,
-    feeSourcePublicKey: heir.publicKey(),
-    maxBaseFeeStroops: "2000",
-    horizonUrl: HORIZON_URL,
-  });
-  feeBump.sign(heir);
-  const execRes = await server.submitTransaction(feeBump);
-  assert.equal(execRes.successful, true);
+  async function account(name: string) {
+    const raw = await jsonRequest(`${HORIZON_URL}/accounts/${owner.publicKey()}`);
+    const { account_id, sequence, sequence_ledger, sequence_time, last_modified_ledger,
+      thresholds, signers, balances, subentry_count, num_sponsored, num_sponsoring } = raw;
+    records[name] = { account_id, sequence, sequence_ledger, sequence_time, last_modified_ledger,
+      thresholds, signers, balances, subentry_count, num_sponsored, num_sponsoring };
+    return raw;
+  }
 
-  // 7. Prove heir controls owner account and old owner master key is locked out
-  const recoveredAcc = await server.loadAccount(owner.publicKey());
-  const proofTx = new TransactionBuilder(recoveredAcc, {
-    fee: "1000",
-    networkPassphrase: PASSPHRASE,
-  })
-    .addOperation(Operation.manageData({ name: "e2e_recovered", value: "ok" }))
-    .setTimeout(60)
-    .build();
-  proofTx.sign(heir);
-  const proofRes = await server.submitTransaction(proofTx);
-  assert.equal(proofRes.successful, true);
+  async function submit(name: string, tx: Envelope) {
+    const result = await server.submitTransaction(tx);
+    assert.equal(result.successful, true);
+    const hash = Buffer.from(tx.hash()).toString("hex");
+    assert.equal(result.hash, hash);
+    records[name] = await jsonRequest(`${HORIZON_URL}/transactions/${hash}`);
+    return result;
+  }
 
-  // 8. Post-recovery verification detects consumed kit (RECOVERY_BLOCKED)
-  const postReport = await verifyRecoveryHealth(kit, HORIZON_URL);
-  assert.equal(postReport.overall_status, "RECOVERY_BLOCKED");
-  assert.ok(postReport.reasons.some((r) => r.includes("already consumed")));
+  async function rejected(name: string, tx: Envelope, expectedCode: string) {
+    const hash = Buffer.from(tx.hash()).toString("hex");
+    const res = await fetch(`${HORIZON_URL}/transactions`, {
+      method: "POST", body: new URLSearchParams({ tx: tx.toXDR() }), signal: AbortSignal.timeout(25_000),
+    });
+    assert.equal(res.status, 400);
+    const body = await res.json();
+    records[name] = { hash, http_status: res.status, response: body };
+    const codes = body.extras?.result_codes;
+    assert.ok([codes?.transaction, codes?.inner_transaction].includes(expectedCode), JSON.stringify(codes));
+  }
 
-  fs.rmSync(kitPath, { force: true });
-  console.log(
-    JSON.stringify({
-      owner: owner.publicKey(),
-      heir: heir.publicKey(),
-      arm_tx: armRes.hash,
-      heartbeat_tx: hbRes.hash,
-      recovery_feebump_tx: execRes.hash,
-      heir_proof_tx: proofRes.hash,
-    })
-  );
+  async function ordinary(data: string, signer: Keypair) {
+    const view = await server.loadAccount(owner.publicKey());
+    const tx = new TransactionBuilder(view, { fee: "1000", networkPassphrase: NETWORK })
+      .addOperation(Operation.manageData({ name: "recovery_evidence", value: data })).setTimeout(120).build();
+    tx.sign(signer);
+    return tx;
+  }
+
+  function fromXdr(xdr: string) { return TransactionBuilder.fromXDR(xdr, NETWORK); }
+
+  const root = await jsonRequest(HORIZON_URL);
+  const { horizon_version, core_version, current_protocol_version, ingest_latest_ledger, network_passphrase } = root;
+  assert.equal(network_passphrase, NETWORK);
+  records.network = { horizon_version, core_version, current_protocol_version, ingest_latest_ledger, network_passphrase };
+  const funding = await Promise.all([fund(owner), fund(heir)]);
+  records.owner_funding = funding[0];
+  records.heir_funding = funding[1];
+  const initialize = (path: string) => cli("init", "--owner", owner.publicKey(), "--heir", heir.publicKey(),
+    "--inactivity-seconds", "45", "--seq-headroom", "1000", "--out", path);
+  const temporaryKit = join(dir, "cancelled.json");
+  const first = initialize(temporaryKit);
+  const firstArm = fromXdr(first.unsigned_arm_tx_xdr);
+  firstArm.sign(owner);
+  await submit("provisional_arm", firstArm);
+  const cancel = fromXdr(cli("build-cancel", temporaryKit).unsigned_cancel_tx_xdr);
+  cancel.sign(owner);
+  await submit("owner_cancellation", cancel);
+  const afterCancel = await account("account_after_cancellation");
+  assert.equal(afterCancel.signers.some(({ key }: { key: string }) => key === first.pre_auth_tx_strkey), false);
+
+  const generated = initialize(kitPath);
+  const { readFile } = await import("node:fs/promises");
+  const kit = parseRecoveryKit(await readFile(kitPath, "utf8"));
+  const arm = fromXdr(generated.unsigned_arm_tx_xdr);
+  arm.sign(owner);
+  await submit("arm", arm);
+  const armed = await account("account_after_arm");
+  const offline = cli("verify-offline", kitPath, "--owner", owner.publicKey(), "--heir", heir.publicKey(), "--network", "testnet");
+  assert.equal(offline.ok, true);
+  assert.equal(offline.decoded.recomputed_pre_auth_strkey, kit.pre_auth_tx_strkey);
+  records.fresh_process_offline = offline;
+  records.kit = kit;
+  const live = cli("verify", kitPath);
+  assert.equal(live.overall_status, "HEALTHY");
+  records.fresh_process_health = live;
+
+  await sleep(6500);
+  await submit("normal_owner_activity", await ordinary("owner active", owner));
+  const active = await account("account_after_normal_activity");
+  assert.ok(Number(active.sequence_time) > Number(armed.sequence_time));
+
+  await sleep(6500);
+  const heartbeatXdr = cli("build-heartbeat", "--owner", owner.publicKey()).unsigned_heartbeat_tx_xdr;
+  const badHeartbeat = fromXdr(heartbeatXdr);
+  badHeartbeat.sign(heir);
+  await rejected("unauthorized_heartbeat", badHeartbeat, "tx_bad_auth");
+  const failedHeartbeat = await account("account_after_rejected_heartbeat");
+  assert.equal(failedHeartbeat.sequence_time, active.sequence_time);
+  assert.equal(failedHeartbeat.sequence, active.sequence);
+  const heartbeat = fromXdr(heartbeatXdr);
+  heartbeat.sign(owner);
+  await submit("heartbeat", heartbeat);
+  const beat = await account("account_after_heartbeat");
+  assert.ok(Number(beat.sequence_time) > Number(active.sequence_time));
+
+  const plan = { kit, feeSourcePublicKey: heir.publicKey(), maxBaseFeeStroops: "2000", horizonUrl: HORIZON_URL };
+  await assert.rejects(buildRecoveryFeeBumpTransaction(plan), /inactivity window not yet elapsed/);
+  const premature = await buildRecoveryFeeBumpTransaction({ ...plan, skipLiveEligibilityCheck: true });
+  premature.sign(heir);
+  await rejected("premature_recovery", premature, "tx_bad_minseq_age_or_gap");
+  const stillArmed = await account("account_after_premature_recovery");
+  assert.deepEqual(stillArmed.signers, beat.signers);
+  assert.equal(stillArmed.sequence, beat.sequence);
+
+  const deadline = Date.now() + 100_000;
+  while (true) {
+    const report = await verifyRecoveryHealth(kit, HORIZON_URL);
+    assert.ok(Date.now() < deadline, `Timed out waiting for inactivity: ${report.reasons.join(" ")}`);
+    assert.notEqual(report.overall_status, "RECOVERY_BLOCKED");
+    if (report.overall_status === "HEALTHY" && report.evidence.remaining_inactivity_sec === 0) {
+      records.eligible = report;
+      break;
+    }
+    await sleep(3500);
+  }
+
+  const outer = await buildRecoveryFeeBumpTransaction(plan);
+  assert.equal(outer.innerTransaction.toXDR(), kit.unsigned_recovery_tx_xdr);
+  outer.sign(heir);
+  const receipt = await submitRecoveryFeeBump({ ...plan, signedEnvelopeXdr: outer.toXDR() });
+  const recovery = await jsonRequest(`${HORIZON_URL}/transactions/${receipt.hash}`);
+  records.recovery = recovery;
+  assert.equal(recovery.fee_account, heir.publicKey());
+  assert.equal(recovery.inner_transaction.hash, kit.tx_hash_sha256);
+  const recovered = await account("account_after_recovery");
+  assert.equal(recovered.sequence, kit.target_sequence_number);
+  assert.deepEqual(recovered.signers.map((entry: { key: string; weight: number }) => [entry.key, entry.weight]).sort(),
+    [[heir.publicKey(), 2], [owner.publicKey(), 0]].sort());
+  assert.equal(recovered.balances.find((row: { asset_type: string }) => row.asset_type === "native").balance,
+    stillArmed.balances.find((row: { asset_type: string }) => row.asset_type === "native").balance);
+
+  await assert.rejects(submitRecoveryFeeBump({ ...plan, signedEnvelopeXdr: outer.toXDR() }), /RECOVERY_BLOCKED/);
+  records.duplicate_guard = "RECOVERY_BLOCKED before POST";
+  await rejected("former_owner_rejected", await ordinary("former owner", owner), "tx_bad_auth");
+  const rejectedOwner = await account("account_after_old_owner_rejected");
+  assert.equal(rejectedOwner.sequence, recovered.sequence);
+  assert.deepEqual(rejectedOwner.signers, recovered.signers);
+  await submit("heir_control", await ordinary("heir authorized", heir));
+  const post = await verifyRecoveryHealth(kit, HORIZON_URL);
+  assert.equal(post.overall_status, "RECOVERY_BLOCKED");
+  assert.ok(post.reasons.some((reason) => reason.includes("already consumed")));
+  records.consumed = post;
+  evidence.outcome = "passed";
 });

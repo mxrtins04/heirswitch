@@ -11,6 +11,11 @@ import {
   assertValidThreshold,
   assertValidWeight,
   containsSecretSeed,
+  assertBuilderSequence,
+  assertFee,
+  assertNetworkPassphrase,
+  MAX_SEQUENCE,
+  parseSequence,
 } from "./guards.js";
 import {
   BuildRecoveryPlanOptions,
@@ -41,7 +46,8 @@ const REQUIRED_KIT_FIELDS: ReadonlyArray<keyof RecoveryKitV1> = [
 export const DEFAULT_SEQUENCE_HEADROOM = 10_000_000n;
 export const DEFAULT_INNER_FEE_STROOPS = "500";
 export const DEFAULT_SIGNER_WEIGHT = 2;
-export const DEFAULT_OWNER_THRESHOLDS: ThresholdsSpec = { low: 1, med: 1, high: 2 };
+export const DEFAULT_OWNER_THRESHOLDS: Readonly<ThresholdsSpec> = Object.freeze({ low: 1, med: 1, high: 2 });
+export const MAX_KIT_BYTES = 16_384;
 
 /**
  * Construct an unsigned CAP-21 Pre-Authorized Recovery Transaction (`TransactionV1`).
@@ -55,29 +61,35 @@ export function buildUnsignedRecoveryTransaction(
   if (opts.ownerPublicKey === opts.recoveryDestination) {
     throw new Error("recoveryDestination must be distinct from ownerPublicKey");
   }
-  if (!Number.isInteger(opts.inactivitySeconds) || opts.inactivitySeconds <= 0) {
+  assertNetworkPassphrase(opts.networkPassphrase);
+  if (!Number.isSafeInteger(opts.inactivitySeconds) || opts.inactivitySeconds <= 0) {
     throw new Error("inactivitySeconds must be a positive integer");
   }
 
   const headroom = opts.sequenceHeadroom ?? DEFAULT_SEQUENCE_HEADROOM;
-  if (headroom <= 0n) {
-    throw new Error("sequenceHeadroom must be a positive bigint");
+  if (typeof headroom !== "bigint" || headroom < 2n) {
+    throw new Error("sequenceHeadroom must leave room for arming and recovery");
   }
 
   const signerWeight = opts.signerWeight ?? DEFAULT_SIGNER_WEIGHT;
   assertValidWeight(signerWeight, "signerWeight");
 
-  const currentSeq = BigInt(opts.currentSequence);
+  const currentSeq = parseSequence(opts.currentSequence);
   const targetSeq = currentSeq + headroom;
+  if (targetSeq >= MAX_SEQUENCE || (targetSeq & 0xffffffffn) === 0n) {
+    throw new Error("Target sequence is exhausted or reserved for account creation");
+  }
+  const innerFee = opts.innerFeeStroops ?? DEFAULT_INNER_FEE_STROOPS;
+  assertFee(innerFee, 0xffffffffn);
 
   // TransactionBuilder increments the supplied Account sequence by +1 when building.
   const accountView = new Account(opts.ownerPublicKey, (targetSeq - 1n).toString());
 
   return new TransactionBuilder(accountView, {
-    fee: opts.innerFeeStroops ?? DEFAULT_INNER_FEE_STROOPS,
+    fee: innerFee,
     networkPassphrase: opts.networkPassphrase,
     minAccountSequence: currentSeq.toString(),
-    minAccountSequenceAge: opts.inactivitySeconds,
+    minAccountSequenceAge: BigInt(opts.inactivitySeconds),
   })
     .addOperation(
       Operation.setOptions({
@@ -113,20 +125,23 @@ export function buildArmRecoveryTransaction(params: {
   const weight = params.signerWeight ?? DEFAULT_SIGNER_WEIGHT;
   assertValidWeight(weight, "signerWeight");
 
+  assertNetworkPassphrase(params.networkPassphrase);
+  assertBuilderSequence(params.currentSequence);
+  assertFee(params.feeStroops ?? "1000", 0xffffffffn);
   const thresholds = params.ownerThresholds ?? DEFAULT_OWNER_THRESHOLDS;
   assertValidThreshold(thresholds.low, "thresholds.low");
   assertValidThreshold(thresholds.med, "thresholds.med");
   assertValidThreshold(thresholds.high, "thresholds.high");
-  if (weight < thresholds.high) {
+  if (weight < Math.max(thresholds.low, thresholds.high)) {
     throw new Error(
-      `signerWeight (${weight}) must be >= ownerThresholds.high (${thresholds.high}) so SetOptions recovery can succeed`
+      `signerWeight (${weight}) must cover the owner low and high thresholds`
     );
   }
 
-  const hashBuf = Buffer.from(params.recoveryTxHashHex, "hex");
-  if (hashBuf.length !== 32) {
-    throw new Error("recoveryTxHashHex must decode to exactly 32 bytes");
+  if (!/^[0-9a-f]{64}$/.test(params.recoveryTxHashHex)) {
+    throw new Error("recoveryTxHashHex must be 64 lowercase hexadecimal characters");
   }
+  const hashBuf = Buffer.from(params.recoveryTxHashHex, "hex");
 
   const accountView = new Account(params.ownerPublicKey, params.currentSequence);
   return new TransactionBuilder(accountView, {
@@ -136,10 +151,6 @@ export function buildArmRecoveryTransaction(params: {
     .addOperation(
       Operation.setOptions({
         signer: { preAuthTx: hashBuf, weight },
-        masterWeight: weight,
-        lowThreshold: thresholds.low,
-        medThreshold: thresholds.med,
-        highThreshold: thresholds.high,
       })
     )
     .setTimeout(params.timeoutSeconds ?? 300)
@@ -159,7 +170,7 @@ export function exportRecoveryKit(params: {
   createdAtUtc?: string;
 }): RecoveryKitV1 {
   const hashBuf = params.recoveryTx.hash();
-  const hashHex = hashBuf.toString("hex");
+  const hashHex = Buffer.from(hashBuf).toString("hex");
   const preAuthStrKey = StrKey.encodePreAuthTx(hashBuf);
   const minSeq = params.recoveryTx.minAccountSequence;
   const minAge = params.recoveryTx.minAccountSequenceAge;
@@ -172,7 +183,7 @@ export function exportRecoveryKit(params: {
 
   const thresholds = params.expectedThresholds ?? DEFAULT_OWNER_THRESHOLDS;
 
-  return {
+  const kit: RecoveryKitV1 = {
     format_version: SUPPORTED_KIT_VERSION,
     network_passphrase: params.networkPassphrase,
     owner_public_key: params.ownerPublicKey,
@@ -203,6 +214,9 @@ export function exportRecoveryKit(params: {
       "SILENT DRIFT RISK: raising high_threshold above expected_signer_weight or exceeding target_sequence_number silently disables recovery until re-armed.",
     ],
   };
+  const result = verifyRecoveryKitOffline(kit);
+  if (!result.ok) throw new Error(result.errors.join("; "));
+  return kit;
 }
 
 /**
@@ -218,154 +232,167 @@ export function verifyRecoveryKitOffline(
   }
 ): OfflineVerificationResult {
   const errors: string[] = [];
-  if (!kit || typeof kit !== "object" || Array.isArray(kit)) {
-    return { ok: false, errors: ["Kit must be a JSON object"] };
-  }
-
-  const record = kit as Record<string, unknown>;
-  for (const field of REQUIRED_KIT_FIELDS) {
-    const val = record[field];
-    if (val === undefined || val === null || val === "") {
-      errors.push(`Missing required field: ${field}`);
-    }
-  }
-  if (
-    typeof record.format_version === "string" &&
-    record.format_version !== SUPPORTED_KIT_VERSION
-  ) {
-    errors.push(
-      `Unsupported format_version: ${record.format_version} (expected ${SUPPORTED_KIT_VERSION})`
-    );
-  }
-  if (errors.length > 0) {
-    return { ok: false, errors };
-  }
-
-  const typed = kit as RecoveryKitV1;
-  if (containsSecretSeed(JSON.stringify(typed))) {
-    errors.push("SECURITY VIOLATION: Kit contains a Stellar secret seed (S...)");
-  }
-
-  if (
-    constraints?.expectedNetworkPassphrase &&
-    typed.network_passphrase !== constraints.expectedNetworkPassphrase
-  ) {
-    errors.push(
-      `Network passphrase mismatch: kit=${typed.network_passphrase} expected=${constraints.expectedNetworkPassphrase}`
-    );
-  }
-  if (constraints?.expectedOwner && typed.owner_public_key !== constraints.expectedOwner) {
-    errors.push(
-      `Owner mismatch: kit=${typed.owner_public_key} expected=${constraints.expectedOwner}`
-    );
-  }
-  if (
-    constraints?.expectedDestination &&
-    typed.recovery_destination !== constraints.expectedDestination
-  ) {
-    errors.push(
-      `Recovery destination mismatch: kit=${typed.recovery_destination} expected=${constraints.expectedDestination}`
-    );
-  }
-
-  let parsed: Transaction | FeeBumpTransaction;
   try {
-    parsed = TransactionBuilder.fromXDR(
-      typed.unsigned_recovery_tx_xdr,
-      typed.network_passphrase
-    );
+    const typed = validateKitFields(kit);
+    if (constraints?.expectedNetworkPassphrase !== undefined &&
+        typed.network_passphrase !== constraints.expectedNetworkPassphrase) {
+      errors.push("Network passphrase mismatch");
+    }
+    if (constraints?.expectedOwner !== undefined && typed.owner_public_key !== constraints.expectedOwner) {
+      errors.push("Owner mismatch");
+    }
+    if (constraints?.expectedDestination !== undefined &&
+        typed.recovery_destination !== constraints.expectedDestination) {
+      errors.push("Recovery destination mismatch");
+    }
+
+    const parsed = TransactionBuilder.fromXDR(typed.unsigned_recovery_tx_xdr, typed.network_passphrase);
+    if (parsed instanceof FeeBumpTransaction || parsed.signatures.length !== 0) {
+      throw new KitInputError("Recovery XDR must be unsigned TransactionV1");
+    }
+    const hash = parsed.hash();
+    const hashHex = Buffer.from(hash).toString("hex");
+    const preAuth = StrKey.encodePreAuthTx(hash);
+    if (hashHex !== typed.tx_hash_sha256) errors.push("Hash mismatch (XDR or network passphrase)");
+    if (preAuth !== typed.pre_auth_tx_strkey) errors.push("PreAuthTx StrKey mismatch");
+    if (parsed.source !== typed.owner_public_key) errors.push("XDR source does not match owner_public_key");
+
+    const op = parsed.operations[0];
+    if (op?.type !== "setOptions" || !op.signer || !("ed25519PublicKey" in op.signer) ||
+        op.signer.ed25519PublicKey !== typed.recovery_destination) {
+      throw new KitInputError("XDR signer does not match recovery_destination");
+    }
+    const reconstructed = buildUnsignedRecoveryTransaction({
+      ownerPublicKey: typed.owner_public_key,
+      recoveryDestination: typed.recovery_destination,
+      currentSequence: typed.min_account_sequence,
+      sequenceHeadroom: parseSequence(typed.target_sequence_number) - parseSequence(typed.min_account_sequence),
+      inactivitySeconds: typed.min_account_sequence_age_sec,
+      networkPassphrase: typed.network_passphrase,
+      signerWeight: Number(op.signer.weight),
+      innerFeeStroops: parsed.fee,
+    });
+    if (reconstructed.toXDR() !== typed.unsigned_recovery_tx_xdr) {
+      errors.push("Recovery XDR does not match the canonical v1 transaction");
+    }
+    return {
+      ok: errors.length === 0,
+      errors,
+      decoded: errors.length ? undefined : {
+        source: parsed.source,
+        sequence: parsed.sequence,
+        recomputed_hash_sha256: hashHex,
+        recomputed_pre_auth_strkey: preAuth,
+        min_account_sequence: typed.min_account_sequence,
+        min_account_sequence_age_sec: typed.min_account_sequence_age_sec,
+        operations_count: parsed.operations.length,
+      },
+    };
   } catch (err) {
-    errors.push(
-      `Invalid unsigned_recovery_tx_xdr: ${err instanceof Error ? err.message : String(err)}`
-    );
+    // SDK decoder exceptions can quote input bytes.
+    errors.push(err instanceof KitInputError ? err.message : "Invalid recovery fields or unsigned XDR");
     return { ok: false, errors };
   }
+}
 
-  if (parsed instanceof FeeBumpTransaction) {
-    errors.push("unsigned_recovery_tx_xdr must be a TransactionV1, not a FeeBumpTransaction");
-    return { ok: false, errors };
-  }
-  if (parsed.signatures.length > 0) {
-    errors.push(`Recovery XDR must be unsigned, found ${parsed.signatures.length} signature(s)`);
-  }
+class KitInputError extends Error {}
 
-  const hashBuf = parsed.hash();
-  const recomputedHashHex = hashBuf.toString("hex");
-  const recomputedPreAuth = StrKey.encodePreAuthTx(hashBuf);
-
-  if (recomputedHashHex !== typed.tx_hash_sha256) {
-    errors.push(
-      `Hash mismatch (XDR or network_passphrase tampered): recomputed=${recomputedHashHex} kit=${typed.tx_hash_sha256}`
-    );
+function validateKitFields(value: unknown): RecoveryKitV1 {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new KitInputError("Kit must be a JSON object");
   }
-  if (recomputedPreAuth !== typed.pre_auth_tx_strkey) {
-    errors.push(
-      `PreAuthTx StrKey mismatch: recomputed=${recomputedPreAuth} kit=${typed.pre_auth_tx_strkey}`
-    );
-  }
-
-  if (parsed.source !== typed.owner_public_key) {
-    errors.push(
-      `XDR source (${parsed.source}) does not match owner_public_key (${typed.owner_public_key})`
-    );
-  }
-  if (parsed.sequence !== String(typed.target_sequence_number)) {
-    errors.push(
-      `XDR sequence (${parsed.sequence}) does not match target_sequence_number (${typed.target_sequence_number})`
-    );
-  }
-
-  const xdrMinSeq = parsed.minAccountSequence ?? null;
-  const xdrMinAge =
-    parsed.minAccountSequenceAge !== undefined && parsed.minAccountSequenceAge !== null
-      ? Number(parsed.minAccountSequenceAge)
-      : null;
-
-  if (xdrMinSeq === null || xdrMinAge === null) {
-    errors.push("XDR does not specify CAP-21 minAccountSequence and minAccountSequenceAge");
-  } else {
-    if (xdrMinSeq !== String(typed.min_account_sequence)) {
-      errors.push(
-        `XDR minAccountSequence (${xdrMinSeq}) != kit.min_account_sequence (${typed.min_account_sequence})`
-      );
-    }
-    if (xdrMinAge !== Number(typed.min_account_sequence_age_sec)) {
-      errors.push(
-        `XDR minAccountSequenceAge (${xdrMinAge}) != kit.min_account_sequence_age_sec (${typed.min_account_sequence_age_sec})`
-      );
+  const record = value as Record<string, unknown>;
+  for (const field of REQUIRED_KIT_FIELDS) {
+    if (!Object.hasOwn(record, field) || record[field] == null || record[field] === "") {
+      throw new KitInputError(`Missing required field: ${field}`);
     }
   }
+  if (Object.keys(record).length !== REQUIRED_KIT_FIELDS.length) {
+    throw new KitInputError("Unknown Recovery Kit fields");
+  }
+  if (record.format_version !== SUPPORTED_KIT_VERSION) {
+    throw new KitInputError("Unsupported format_version");
+  }
+  const kit = record as unknown as RecoveryKitV1;
+  assertNetworkPassphrase(kit.network_passphrase);
+  assertValidEd25519PublicKey(kit.owner_public_key, "owner_public_key");
+  assertValidEd25519PublicKey(kit.recovery_destination, "recovery_destination");
+  if (typeof kit.unsigned_recovery_tx_xdr !== "string" || kit.unsigned_recovery_tx_xdr.length > 2048 ||
+      typeof kit.tx_hash_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(kit.tx_hash_sha256) ||
+      typeof kit.pre_auth_tx_strkey !== "string" || !/^T[A-Z2-7]{55}$/.test(kit.pre_auth_tx_strkey) ||
+      !Number.isSafeInteger(kit.min_account_sequence_age_sec) || kit.min_account_sequence_age_sec <= 0) {
+    throw new KitInputError("Invalid Recovery Kit identity fields");
+  }
+  parseSequence(kit.target_sequence_number);
+  parseSequence(kit.min_account_sequence);
+  if (typeof kit.created_at_utc !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(kit.created_at_utc) ||
+      new Date(kit.created_at_utc).toISOString() !== kit.created_at_utc) {
+    throw new KitInputError("Invalid created_at_utc timestamp");
+  }
+  assertValidWeight(kit.expected_signer_weight, "expected_signer_weight");
+  const thresholds = kit.expected_thresholds;
+  if (!thresholds || typeof thresholds !== "object" || Array.isArray(thresholds) ||
+      Object.keys(thresholds).length !== 3 ||
+      !["low", "med", "high"].every((key) => Object.hasOwn(thresholds, key))) {
+    throw new KitInputError("expected_thresholds must contain low, med, and high");
+  }
+  assertValidThreshold(thresholds.low, "low");
+  assertValidThreshold(thresholds.med, "med");
+  assertValidThreshold(thresholds.high, "high");
+  if (kit.expected_signer_weight < Math.max(thresholds.low, thresholds.high)) {
+    throw new KitInputError("Expected signer weight must cover low and high thresholds");
+  }
+  for (const messages of [kit.recovery_instructions, kit.limitations_and_warnings]) {
+    if (!Array.isArray(messages) || messages.length > 12 ||
+        !messages.every((item) => typeof item === "string" && item.length <= 512)) {
+      throw new KitInputError("Invalid Recovery Kit text");
+    }
+    if (messages.some(containsSecretSeed)) {
+      throw new KitInputError("SECURITY VIOLATION: Kit contains a Stellar secret seed (S...)");
+    }
+  }
+  return kit;
+}
 
-  const setOptionsOps = parsed.operations.filter(
-    (op): op is Operation.SetOptions => op.type === "setOptions"
-  );
-  if (setOptionsOps.length === 0) {
-    errors.push("XDR contains no setOptions operation");
-  } else {
-    const destFound = setOptionsOps.some(
-      (op) =>
-        op.signer &&
-        "ed25519PublicKey" in op.signer &&
-        op.signer.ed25519PublicKey === typed.recovery_destination
-    );
-    if (!destFound) {
-      errors.push(
-        `XDR setOptions signer does not grant recovery authority to recovery_destination (${typed.recovery_destination})`
-      );
+/** Import bounded JSON and reject duplicate keys, including escaped spellings. */
+export function parseRecoveryKit(json: string): RecoveryKitV1 {
+  if (Buffer.byteLength(json) > MAX_KIT_BYTES) throw new Error("Recovery Kit exceeds 16 KiB");
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    throw new Error("Invalid Recovery Kit JSON");
+  }
+
+  // JSON.parse validates grammar. The token scan preserves keys it would overwrite.
+  const objects: Array<Set<string> | null> = [];
+  for (const match of json.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}\[\]]/g)) {
+    const token = match[0];
+    if (token === "{") objects.push(new Set());
+    else if (token === "[") objects.push(null);
+    else if (token === "}" || token === "]") objects.pop();
+    else if (token.endsWith(":")) {
+      const key: string = JSON.parse(token.slice(0, -1));
+      const keys = objects.at(-1);
+      if (keys?.has(key)) throw new Error("Duplicate Recovery Kit JSON field");
+      keys?.add(key);
     }
   }
 
-  return {
-    ok: errors.length === 0,
-    errors,
-    decoded: {
-      source: parsed.source,
-      sequence: parsed.sequence,
-      recomputed_hash_sha256: recomputedHashHex,
-      recomputed_pre_auth_strkey: recomputedPreAuth,
-      min_account_sequence: xdrMinSeq ?? "",
-      min_account_sequence_age_sec: xdrMinAge ?? 0,
-      operations_count: parsed.operations.length,
-    },
-  };
+  const result = verifyRecoveryKitOffline(value);
+  if (!result.ok) throw new Error(result.errors.join("; "));
+  return value as RecoveryKitV1;
+}
+
+/** Serialize fields in specification order, independent of input key order. */
+export function serializeRecoveryKit(kit: RecoveryKitV1): string {
+  const result = verifyRecoveryKitOffline(kit);
+  if (!result.ok) throw new Error(result.errors.join("; "));
+  const ordered = Object.fromEntries(REQUIRED_KIT_FIELDS.map((field) => [field, kit[field]]));
+  const { low, med, high } = kit.expected_thresholds;
+  ordered.expected_thresholds = { low, med, high };
+  const json = JSON.stringify(ordered, null, 2) + "\n";
+  if (Buffer.byteLength(json) > MAX_KIT_BYTES) throw new Error("Recovery Kit exceeds 16 KiB");
+  return json;
 }
