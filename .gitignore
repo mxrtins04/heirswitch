@@ -5,3 +5,5 @@ dist/
 .env.local
 kit-*.json
 evidence*.json
+recovery-kit.json
+signed.xdr

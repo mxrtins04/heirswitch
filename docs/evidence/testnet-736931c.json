@@ -1,0 +1,1112 @@
+{
+  "source_commit": "736931cc3e49206dfad552d018cfbbd07c6f8f26",
+  "tracked_source_dirty": false,
+  "runtime": "v22.23.5",
+  "sdk": "17.5.0",
+  "network": "Test SDF Network ; September 2015",
+  "horizon": "https://horizon-testnet.stellar.org",
+  "owner": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+  "heir": "GCTVRZXGVA4PQJULJJYVHKBUB6GOTRJ4AJA5MGMMPVE6VJIA2ZCVY4Y3",
+  "command": "npm run test:testnet",
+  "outcome": "passed",
+  "observations": {
+    "network": {
+      "horizon_version": "30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd",
+      "core_version": "stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)",
+      "current_protocol_version": 30,
+      "ingest_latest_ledger": 6047120,
+      "network_passphrase": "Test SDF Network ; September 2015"
+    },
+    "owner_funding": {
+      "successful": true,
+      "hash": "aa85034ca48eef2fed9882da344e373cea53bbb02e8b007a8bf943a56aec5be6",
+      "envelope_xdr": "AAAAAgAAAAAVSCW0HaXl9BVCV19LA2I116FqK3RsytRH2rt73wcdPAAPQkAAW6LnAAAAFgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAAAABB90WssODNIgi6BHveqzxTRmIpvAFRyVNM+Hm2GVuCcAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIdugAAAAAAAAAAALfBx08AAAAQMDqKLsNgT1Vq9U2NFBgPgE4nI7d0EqplTD0USE4nFJ4IcNP8mNJWdYyDGBI3gs4jGigalt7fRzmo5wfPMBqmw+GVuCcAAAAQOFdLfFD1W4jjoKv55FxZ9/FvAPLWqRpGSwZTR+S/gtlWWiuArJuoCbahDGmll5E2Cx7GXSaxErsn7DjvN0TYwY="
+    },
+    "heir_funding": {
+      "successful": true,
+      "hash": "b5657117e56d3f398caec91b2f0006d25b6b539a19b8bb0fa64df94216b1353d",
+      "envelope_xdr": "AAAAAgAAAADynZRcyvYCl+kl0HqAPTGFd8qSkHxHGYdD54FwQG1udwAPQkAAWNHgAAAAZQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAAAABB90WssODNIgi6BHveqzxTRmIpvAFRyVNM+Hm2GVuCcAAAAAAAAAACnWObmqDj4JotKcVOoNA+M6cU8AkHWGYx9SeqlANZFXAAAABdIdugAAAAAAAAAAAJAbW53AAAAQCPSwoFT5UfmJzF2miGdUJQ+cUPmrRzLfRQmWkDQ35R61ANBxfCjKLWRlcUKPwzHCeSnFSqhuXu6eI9AuxW4LA2GVuCcAAAAQM0PP4MK73ZpSGqhXqJ/VM+2+ibNEuNFhEYXI8wJPV9h82sVpDHIXhodkYuPX/03H+H3z8/jr7yoxUuhV0IM/w0="
+    },
+    "provisional_arm": {
+      "_links": {
+        "self": {
+          "href": "https://horizon-testnet.stellar.org/transactions/0b516c56a18ae4c25fc1cc67efa9f6c9a02bfa1a40620dd02461d5521d2001fe"
+        },
+        "account": {
+          "href": "https://horizon-testnet.stellar.org/accounts/GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD"
+        },
+        "ledger": {
+          "href": "https://horizon-testnet.stellar.org/ledgers/6047123"
+        },
+        "operations": {
+          "href": "https://horizon-testnet.stellar.org/transactions/0b516c56a18ae4c25fc1cc67efa9f6c9a02bfa1a40620dd02461d5521d2001fe/operations{?cursor,limit,order}",
+          "templated": true
+        },
+        "effects": {
+          "href": "https://horizon-testnet.stellar.org/transactions/0b516c56a18ae4c25fc1cc67efa9f6c9a02bfa1a40620dd02461d5521d2001fe/effects{?cursor,limit,order}",
+          "templated": true
+        },
+        "precedes": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=25972195519905792"
+        },
+        "succeeds": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=25972195519905792"
+        },
+        "transaction": {
+          "href": "https://horizon-testnet.stellar.org/transactions/0b516c56a18ae4c25fc1cc67efa9f6c9a02bfa1a40620dd02461d5521d2001fe"
+        }
+      },
+      "id": "0b516c56a18ae4c25fc1cc67efa9f6c9a02bfa1a40620dd02461d5521d2001fe",
+      "paging_token": "25972195519905792",
+      "successful": true,
+      "hash": "0b516c56a18ae4c25fc1cc67efa9f6c9a02bfa1a40620dd02461d5521d2001fe",
+      "ledger": 6047123,
+      "created_at": "2026-12-03T00:54:22Z",
+      "source_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "source_account_sequence": "25972186929954817",
+      "fee_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "fee_charged": "100",
+      "max_fee": "1000",
+      "operation_count": 1,
+      "envelope_xdr": "AAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAA+gAXEWRAAAAAQAAAAEAAAAAAAAAAAAAAABrEL7mAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAH9fdmmuL0khpixOClp/t3q7ex4LD2W47MKel7FpPC9DwAAAAEAAAAAAAAAARUmsnsAAABAos6e3+PqCxIREp2wb2hK4efp7/+nnUUHFm20kCjuPBpQLfxG0doOzEVBwC4szDe8ZLmmT+HBJQdjMhLXFIV0DA==",
+      "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAAFAAAAAAAAAAA=",
+      "fee_meta_xdr": "AAAAAgAAAAMAXEWRAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIdugAAFxFkQAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAEAXEWTAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIduecAFxFkQAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAA==",
+      "memo_type": "none",
+      "signatures": [
+        "os6e3+PqCxIREp2wb2hK4efp7/+nnUUHFm20kCjuPBpQLfxG0doOzEVBwC4szDe8ZLmmT+HBJQdjMhLXFIV0DA=="
+      ],
+      "preconditions": {
+        "timebounds": {
+          "min_time": "0",
+          "max_time": "1796259558"
+        }
+      }
+    },
+    "owner_cancellation": {
+      "_links": {
+        "self": {
+          "href": "https://horizon-testnet.stellar.org/transactions/83e5d4f52961fbca451edbee075944c797944bfd188c1c3af4d0bd40edfdc2c5"
+        },
+        "account": {
+          "href": "https://horizon-testnet.stellar.org/accounts/GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD"
+        },
+        "ledger": {
+          "href": "https://horizon-testnet.stellar.org/ledgers/6047125"
+        },
+        "operations": {
+          "href": "https://horizon-testnet.stellar.org/transactions/83e5d4f52961fbca451edbee075944c797944bfd188c1c3af4d0bd40edfdc2c5/operations{?cursor,limit,order}",
+          "templated": true
+        },
+        "effects": {
+          "href": "https://horizon-testnet.stellar.org/transactions/83e5d4f52961fbca451edbee075944c797944bfd188c1c3af4d0bd40edfdc2c5/effects{?cursor,limit,order}",
+          "templated": true
+        },
+        "precedes": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=25972204109840384"
+        },
+        "succeeds": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=25972204109840384"
+        },
+        "transaction": {
+          "href": "https://horizon-testnet.stellar.org/transactions/83e5d4f52961fbca451edbee075944c797944bfd188c1c3af4d0bd40edfdc2c5"
+        }
+      },
+      "id": "83e5d4f52961fbca451edbee075944c797944bfd188c1c3af4d0bd40edfdc2c5",
+      "paging_token": "25972204109840384",
+      "successful": true,
+      "hash": "83e5d4f52961fbca451edbee075944c797944bfd188c1c3af4d0bd40edfdc2c5",
+      "ledger": 6047125,
+      "created_at": "2026-12-03T00:54:32Z",
+      "source_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "source_account_sequence": "25972186929954818",
+      "fee_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "fee_charged": "100",
+      "max_fee": "1000",
+      "operation_count": 1,
+      "envelope_xdr": "AAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAA+gAXEWRAAAAAgAAAAEAAAAAAAAAAAAAAABrEL7wAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAH9fdmmuL0khpixOClp/t3q7ex4LD2W47MKel7FpPC9DwAAAAAAAAAAAAAAARUmsnsAAABAoYrJSJIlBZzER1vPS3ycyGSz9r4rffz8AOcY1iVI6cl1CFux4+409hFTP7BqtWyiujwNn6yxrmTqnh7g41JdDg==",
+      "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAAFAAAAAAAAAAA=",
+      "fee_meta_xdr": "AAAAAgAAAAMAXEWTAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIduecAFxFkQAAAAEAAAABAAAAAAAAAAAAAAAAAQAAAAAAAAEAAAAB/X3Zpri9JIaYsTgpaf7d6u3seCw9luOzCnpexaTwvQ8AAAABAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAAAAAAAAAMAAAAAAFxFkwAAAABrEL2+AAAAAAAAAAEAXEWVAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIduc4AFxFkQAAAAEAAAABAAAAAAAAAAAAAAAAAQAAAAAAAAEAAAAB/X3Zpri9JIaYsTgpaf7d6u3seCw9luOzCnpexaTwvQ8AAAABAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAAAAAAAAAMAAAAAAFxFkwAAAABrEL2+AAAAAA==",
+      "memo_type": "none",
+      "signatures": [
+        "oYrJSJIlBZzER1vPS3ycyGSz9r4rffz8AOcY1iVI6cl1CFux4+409hFTP7BqtWyiujwNn6yxrmTqnh7g41JdDg=="
+      ],
+      "preconditions": {
+        "timebounds": {
+          "min_time": "0",
+          "max_time": "1796259568"
+        }
+      }
+    },
+    "account_after_cancellation": {
+      "account_id": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "sequence": "25972186929954818",
+      "sequence_ledger": 6047125,
+      "sequence_time": "1796259272",
+      "last_modified_ledger": 6047125,
+      "thresholds": {
+        "low_threshold": 0,
+        "med_threshold": 0,
+        "high_threshold": 0
+      },
+      "signers": [
+        {
+          "weight": 1,
+          "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+          "type": "ed25519_public_key"
+        }
+      ],
+      "balances": [
+        {
+          "balance": "9999.9999800",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "subentry_count": 0,
+      "num_sponsored": 0,
+      "num_sponsoring": 0
+    },
+    "arm": {
+      "_links": {
+        "self": {
+          "href": "https://horizon-testnet.stellar.org/transactions/f50553a0f521d57f22033078c3e5c2a89a83253fbff2c7d1459b3e9d524f083d"
+        },
+        "account": {
+          "href": "https://horizon-testnet.stellar.org/accounts/GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD"
+        },
+        "ledger": {
+          "href": "https://horizon-testnet.stellar.org/ledgers/6047127"
+        },
+        "operations": {
+          "href": "https://horizon-testnet.stellar.org/transactions/f50553a0f521d57f22033078c3e5c2a89a83253fbff2c7d1459b3e9d524f083d/operations{?cursor,limit,order}",
+          "templated": true
+        },
+        "effects": {
+          "href": "https://horizon-testnet.stellar.org/transactions/f50553a0f521d57f22033078c3e5c2a89a83253fbff2c7d1459b3e9d524f083d/effects{?cursor,limit,order}",
+          "templated": true
+        },
+        "precedes": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=25972212699762688"
+        },
+        "succeeds": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=25972212699762688"
+        },
+        "transaction": {
+          "href": "https://horizon-testnet.stellar.org/transactions/f50553a0f521d57f22033078c3e5c2a89a83253fbff2c7d1459b3e9d524f083d"
+        }
+      },
+      "id": "f50553a0f521d57f22033078c3e5c2a89a83253fbff2c7d1459b3e9d524f083d",
+      "paging_token": "25972212699762688",
+      "successful": true,
+      "hash": "f50553a0f521d57f22033078c3e5c2a89a83253fbff2c7d1459b3e9d524f083d",
+      "ledger": 6047127,
+      "created_at": "2026-12-03T00:54:42Z",
+      "source_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "source_account_sequence": "25972186929954819",
+      "fee_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "fee_charged": "100",
+      "max_fee": "1000",
+      "operation_count": 1,
+      "envelope_xdr": "AAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAA+gAXEWRAAAAAwAAAAEAAAAAAAAAAAAAAABrEL77AAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAHSLIoQHXWU6pVWIB+BDL8495Rez/57ixrnYMY0MZUAsAAAAAEAAAAAAAAAARUmsnsAAABAGUNQd0tGDAOLXn2I/iwS9vJMDYTyZPkJ112fJvuS34MhsHAPjuLU8SDZDoKZwBJC4KUcRGsuh2qcsyOLZxSBCA==",
+      "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAAFAAAAAAAAAAA=",
+      "fee_meta_xdr": "AAAAAgAAAAMAXEWVAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIduc4AFxFkQAAAAIAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAABcRZUAAAAAaxC9yAAAAAAAAAABAFxFlwAAAAAAAAAAWLHw2bkeVMQCeQjkB526Lt7NG2bvXez3slUGKhUmsnsAAAAXSHbm1ABcRZEAAAACAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAwAAAAAAXEWVAAAAAGsQvcgAAAAA",
+      "memo_type": "none",
+      "signatures": [
+        "GUNQd0tGDAOLXn2I/iwS9vJMDYTyZPkJ112fJvuS34MhsHAPjuLU8SDZDoKZwBJC4KUcRGsuh2qcsyOLZxSBCA=="
+      ],
+      "preconditions": {
+        "timebounds": {
+          "min_time": "0",
+          "max_time": "1796259579"
+        }
+      }
+    },
+    "account_after_arm": {
+      "account_id": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "sequence": "25972186929954819",
+      "sequence_ledger": 6047127,
+      "sequence_time": "1796259282",
+      "last_modified_ledger": 6047127,
+      "thresholds": {
+        "low_threshold": 0,
+        "med_threshold": 0,
+        "high_threshold": 0
+      },
+      "signers": [
+        {
+          "weight": 1,
+          "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+          "type": "ed25519_public_key"
+        },
+        {
+          "weight": 1,
+          "key": "TDJCZCQQDV2ZJ2UVKYQB7AIMX44PPFC6Z77HXCY245QMMNBRSUALAX3L",
+          "type": "preauth_tx"
+        }
+      ],
+      "balances": [
+        {
+          "balance": "9999.9999700",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "subentry_count": 1,
+      "num_sponsored": 0,
+      "num_sponsoring": 0
+    },
+    "fresh_process_offline": {
+      "ok": true,
+      "errors": [],
+      "decoded": {
+        "source": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+        "sequence": "25972186929955818",
+        "recomputed_hash_sha256": "d22c8a101d7594ea9556201f810cbf38f7945ecffe7b8b1ae760c634319500b0",
+        "recomputed_pre_auth_strkey": "TDJCZCQQDV2ZJ2UVKYQB7AIMX44PPFC6Z77HXCY245QMMNBRSUALAX3L",
+        "min_account_sequence": "25972186929954818",
+        "min_account_sequence_age_sec": 45,
+        "operations_count": 1
+      }
+    },
+    "kit": {
+      "format_version": "b1-recovery-kit/v1",
+      "network_passphrase": "Test SDF Network ; September 2015",
+      "owner_public_key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "recovery_destination": "GCTVRZXGVA4PQJULJJYVHKBUB6GOTRJ4AJA5MGMMPVE6VJIA2ZCVY4Y3",
+      "unsigned_recovery_tx_xdr": "AAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAAfQAXEWRAAAD6gAAAAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAFxFkQAAAAIAAAAAAAAALQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAAIAAAABAAAAAgAAAAEAAAACAAAAAAAAAAEAAAAAp1jm5qg4+CaLSnFTqDQPjOnFPAJB1hmMfUnqpQDWRVwAAAACAAAAAAAAAAA=",
+      "tx_hash_sha256": "d22c8a101d7594ea9556201f810cbf38f7945ecffe7b8b1ae760c634319500b0",
+      "pre_auth_tx_strkey": "TDJCZCQQDV2ZJ2UVKYQB7AIMX44PPFC6Z77HXCY245QMMNBRSUALAX3L",
+      "target_sequence_number": "25972186929955818",
+      "min_account_sequence": "25972186929954818",
+      "min_account_sequence_age_sec": 45,
+      "expected_signer_weight": 1,
+      "expected_thresholds": {
+        "low": 0,
+        "med": 0,
+        "high": 0
+      },
+      "created_at_utc": "2026-12-03T00:54:39.672Z",
+      "recovery_instructions": [
+        "1. Run `stellar-recovery verify-offline <kit.json>` and confirm pre_auth_tx_strkey matches before signing any arming transaction.",
+        "2. Periodically run `stellar-recovery verify <kit.json>` to confirm HEALTHY status and no threshold/sequence drift.",
+        "3. After inactivity elapses (elapsed_inactivity_sec >= min_account_sequence_age_sec), wrap unsigned_recovery_tx_xdr in a CAP-15 FeeBumpTransaction via `stellar-recovery build-feebump`.",
+        "4. Sign the outer FeeBumpTransaction with the heir's fee-source account and submit to the matching Stellar network."
+      ],
+      "limitations_and_warnings": [
+        "CONTAINS NO PRIVATE KEYS: safe from direct key theft, but discloses owner/heir public keys and recovery timing. Encrypt at rest if privacy matters.",
+        "OFF-CHAIN XDR DEPENDENCY: losing unsigned_recovery_tx_xdr permanently bricks on-chain PreAuthTx recovery.",
+        "LIVENESS BOUNDARY: minAccountSequenceAge tracks source-account sequence_time. Fee-sponsored Soroban auth signatures do NOT reset it; use `stellar-recovery build-heartbeat` if relying on sponsored wallets.",
+        "SILENT DRIFT RISK: raising high_threshold above expected_signer_weight or exceeding target_sequence_number silently disables recovery until re-armed."
+      ]
+    },
+    "fresh_process_health": {
+      "overall_status": "HEALTHY",
+      "severity": "NONE",
+      "checks": [
+        {
+          "name": "kit_offline_integrity",
+          "status": "PASS",
+          "detail": "Verified canonical recovery transaction and signer identity",
+          "category": "INFO"
+        },
+        {
+          "name": "network_match",
+          "status": "PASS",
+          "detail": "Horizon reports the kit network",
+          "category": "INFO"
+        },
+        {
+          "name": "sequence_headroom",
+          "status": "PASS",
+          "detail": "Source sequence 25972186929954819, permitted interval [25972186929954818, 25972186929955818)",
+          "category": "INFO"
+        },
+        {
+          "name": "preauth_signer_present",
+          "status": "PASS",
+          "detail": "Matching PreAuthTx weight 1",
+          "category": "INFO"
+        },
+        {
+          "name": "recovery_authorization",
+          "status": "PASS",
+          "detail": "Recovery weight 1, required 1, expected 1",
+          "category": "INFO"
+        },
+        {
+          "name": "owner_authorization",
+          "status": "PASS",
+          "detail": "Owner master must cover source and cancellation thresholds",
+          "category": "INFO"
+        },
+        {
+          "name": "owner_signer_policy",
+          "status": "PASS",
+          "detail": "Supported recovery requires the master and this kit's PreAuthTx only",
+          "category": "INFO"
+        },
+        {
+          "name": "threshold_drift",
+          "status": "PASS",
+          "detail": "Compare live thresholds with the kit's arming assumptions",
+          "category": "INFO"
+        },
+        {
+          "name": "owner_reserve",
+          "status": "PASS",
+          "detail": "Available 99999999700 stroops after selling liabilities, required 15000000",
+          "category": "INFO"
+        },
+        {
+          "name": "inactivity_timer",
+          "status": "PASS",
+          "detail": "40 seconds remain at the observed ledger",
+          "category": "INFO"
+        }
+      ],
+      "reasons": [],
+      "evidence": {
+        "horizon_url": "https://horizon-testnet.stellar.org",
+        "owner_public_key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+        "current_sequence": "25972186929954819",
+        "target_sequence": "25972186929955818",
+        "sequence_headroom": "999",
+        "sequence_time": 1796259282,
+        "elapsed_inactivity_sec": 5,
+        "remaining_inactivity_sec": 40,
+        "thresholds": {
+          "low_threshold": 0,
+          "med_threshold": 0,
+          "high_threshold": 0
+        },
+        "signers": [
+          {
+            "weight": 1,
+            "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+            "type": "ed25519_public_key"
+          },
+          {
+            "weight": 1,
+            "key": "TDJCZCQQDV2ZJ2UVKYQB7AIMX44PPFC6Z77HXCY245QMMNBRSUALAX3L",
+            "type": "preauth_tx"
+          }
+        ]
+      },
+      "last_observed_ledger": {
+        "sequence": 6047128,
+        "closed_at": "2026-12-03T00:54:47Z",
+        "closed_at_unix": 1796259287,
+        "protocol_version": 30,
+        "base_reserve_in_stroops": 5000000,
+        "base_fee_in_stroops": 100
+      },
+      "verified_at_utc": "2026-12-03T00:54:50.500Z",
+      "suggested_action": "Wait for the inactivity period to elapse and recheck before recovery."
+    },
+    "normal_owner_activity": {
+      "_links": {
+        "self": {
+          "href": "https://horizon-testnet.stellar.org/transactions/b4a42d4bf1b84bd2cb4ef8077930085eb7b53ececb5f24355154efd677074c3e"
+        },
+        "account": {
+          "href": "https://horizon-testnet.stellar.org/accounts/GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD"
+        },
+        "ledger": {
+          "href": "https://horizon-testnet.stellar.org/ledgers/6047131"
+        },
+        "operations": {
+          "href": "https://horizon-testnet.stellar.org/transactions/b4a42d4bf1b84bd2cb4ef8077930085eb7b53ececb5f24355154efd677074c3e/operations{?cursor,limit,order}",
+          "templated": true
+        },
+        "effects": {
+          "href": "https://horizon-testnet.stellar.org/transactions/b4a42d4bf1b84bd2cb4ef8077930085eb7b53ececb5f24355154efd677074c3e/effects{?cursor,limit,order}",
+          "templated": true
+        },
+        "precedes": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=25972229879672832"
+        },
+        "succeeds": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=25972229879672832"
+        },
+        "transaction": {
+          "href": "https://horizon-testnet.stellar.org/transactions/b4a42d4bf1b84bd2cb4ef8077930085eb7b53ececb5f24355154efd677074c3e"
+        }
+      },
+      "id": "b4a42d4bf1b84bd2cb4ef8077930085eb7b53ececb5f24355154efd677074c3e",
+      "paging_token": "25972229879672832",
+      "successful": true,
+      "hash": "b4a42d4bf1b84bd2cb4ef8077930085eb7b53ececb5f24355154efd677074c3e",
+      "ledger": 6047131,
+      "created_at": "2026-12-03T00:55:02Z",
+      "source_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "source_account_sequence": "25972186929954820",
+      "fee_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "fee_charged": "100",
+      "max_fee": "1000",
+      "operation_count": 1,
+      "envelope_xdr": "AAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAA+gAXEWRAAAABAAAAAEAAAAAAAAAAAAAAABrEL5aAAAAAAAAAAEAAAAAAAAACgAAABFyZWNvdmVyeV9ldmlkZW5jZQAAAAAAAAEAAAAMb3duZXIgYWN0aXZlAAAAAAAAAAEVJrJ7AAAAQJpJ/p7CEYhOxarBQFBhrG9JfsVwMDlboWtK431VJ5uA4v5n5RB1psE2ai96lV5c4+DezTYOL9gGPJMiQRabHAM=",
+      "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAAKAAAAAAAAAAA=",
+      "fee_meta_xdr": "AAAAAgAAAAMAXEWXAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIdubUAFxFkQAAAAMAAAABAAAAAAAAAAAAAAAAAQAAAAAAAAEAAAAB0iyKEB11lOqVViAfgQy/OPeUXs/+e4sa52DGNDGVALAAAAABAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAAAAAAAAAMAAAAAAFxFlwAAAABrEL3SAAAAAAAAAAEAXEWbAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIduZwAFxFkQAAAAMAAAABAAAAAAAAAAAAAAAAAQAAAAAAAAEAAAAB0iyKEB11lOqVViAfgQy/OPeUXs/+e4sa52DGNDGVALAAAAABAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAAAAAAAAAMAAAAAAFxFlwAAAABrEL3SAAAAAA==",
+      "memo_type": "none",
+      "signatures": [
+        "mkn+nsIRiE7FqsFAUGGsb0l+xXAwOVuha0rjfVUnm4Di/mflEHWmwTZqL3qVXlzj4N7NNg4v2AY8kyJBFpscAw=="
+      ],
+      "preconditions": {
+        "timebounds": {
+          "min_time": "0",
+          "max_time": "1796259418"
+        }
+      }
+    },
+    "account_after_normal_activity": {
+      "account_id": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "sequence": "25972186929954820",
+      "sequence_ledger": 6047131,
+      "sequence_time": "1796259302",
+      "last_modified_ledger": 6047131,
+      "thresholds": {
+        "low_threshold": 0,
+        "med_threshold": 0,
+        "high_threshold": 0
+      },
+      "signers": [
+        {
+          "weight": 1,
+          "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+          "type": "ed25519_public_key"
+        },
+        {
+          "weight": 1,
+          "key": "TDJCZCQQDV2ZJ2UVKYQB7AIMX44PPFC6Z77HXCY245QMMNBRSUALAX3L",
+          "type": "preauth_tx"
+        }
+      ],
+      "balances": [
+        {
+          "balance": "9999.9999600",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "subentry_count": 2,
+      "num_sponsored": 0,
+      "num_sponsoring": 0
+    },
+    "unauthorized_heartbeat": {
+      "hash": "086ce498bc332567fb37ed893be23413a4354d4590125d562b470e9eab360ce7",
+      "http_status": 400,
+      "response": {
+        "type": "https://stellar.org/horizon-errors/transaction_failed",
+        "title": "Transaction Failed",
+        "status": 400,
+        "detail": "The transaction failed when submitted to the stellar network. The `extras.result_codes` field on this response contains further details.  Descriptions of each code can be found at: https://developers.stellar.org/api/errors/http-status-codes/horizon-specific/transaction-failed/",
+        "extras": {
+          "envelope_xdr": "AAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAA+gAXEWRAAAABQAAAAEAAAAAAAAAAAAAAABrEL8gAAAAAAAAAAEAAAAAAAAACwBcRZEAAAAFAAAAAAAAAAEA1kVcAAAAQGEi5QnHgQrjIzhw4ts/3rurjCuF0KFIr6J7csbGhcVzDh6rCwFN03/3SfV0+p+/bhtJtaT7fhA+qY4Tl/XlFgA=",
+          "result_codes": {
+            "transaction": "tx_bad_auth"
+          },
+          "result_xdr": "AAAAAAAAAGT////6AAAAAA=="
+        }
+      }
+    },
+    "account_after_rejected_heartbeat": {
+      "account_id": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "sequence": "25972186929954820",
+      "sequence_ledger": 6047131,
+      "sequence_time": "1796259302",
+      "last_modified_ledger": 6047131,
+      "thresholds": {
+        "low_threshold": 0,
+        "med_threshold": 0,
+        "high_threshold": 0
+      },
+      "signers": [
+        {
+          "weight": 1,
+          "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+          "type": "ed25519_public_key"
+        },
+        {
+          "weight": 1,
+          "key": "TDJCZCQQDV2ZJ2UVKYQB7AIMX44PPFC6Z77HXCY245QMMNBRSUALAX3L",
+          "type": "preauth_tx"
+        }
+      ],
+      "balances": [
+        {
+          "balance": "9999.9999600",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "subentry_count": 2,
+      "num_sponsored": 0,
+      "num_sponsoring": 0
+    },
+    "heartbeat": {
+      "_links": {
+        "self": {
+          "href": "https://horizon-testnet.stellar.org/transactions/086ce498bc332567fb37ed893be23413a4354d4590125d562b470e9eab360ce7"
+        },
+        "account": {
+          "href": "https://horizon-testnet.stellar.org/accounts/GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD"
+        },
+        "ledger": {
+          "href": "https://horizon-testnet.stellar.org/ledgers/6047135"
+        },
+        "operations": {
+          "href": "https://horizon-testnet.stellar.org/transactions/086ce498bc332567fb37ed893be23413a4354d4590125d562b470e9eab360ce7/operations{?cursor,limit,order}",
+          "templated": true
+        },
+        "effects": {
+          "href": "https://horizon-testnet.stellar.org/transactions/086ce498bc332567fb37ed893be23413a4354d4590125d562b470e9eab360ce7/effects{?cursor,limit,order}",
+          "templated": true
+        },
+        "precedes": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=25972247059517440"
+        },
+        "succeeds": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=25972247059517440"
+        },
+        "transaction": {
+          "href": "https://horizon-testnet.stellar.org/transactions/086ce498bc332567fb37ed893be23413a4354d4590125d562b470e9eab360ce7"
+        }
+      },
+      "id": "086ce498bc332567fb37ed893be23413a4354d4590125d562b470e9eab360ce7",
+      "paging_token": "25972247059517440",
+      "successful": true,
+      "hash": "086ce498bc332567fb37ed893be23413a4354d4590125d562b470e9eab360ce7",
+      "ledger": 6047135,
+      "created_at": "2026-12-03T00:55:22Z",
+      "source_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "source_account_sequence": "25972186929954821",
+      "fee_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "fee_charged": "100",
+      "max_fee": "1000",
+      "operation_count": 1,
+      "envelope_xdr": "AAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAA+gAXEWRAAAABQAAAAEAAAAAAAAAAAAAAABrEL8gAAAAAAAAAAEAAAAAAAAACwBcRZEAAAAFAAAAAAAAAAEVJrJ7AAAAQDNkqni7f5+rf0OfN8CuByQgth25YFSfAPaeVJd/lnc1+6BExG5nBd0LXvBJEI6AklxbNAa7VhnRT2y+fncz4Q8=",
+      "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAALAAAAAAAAAAA=",
+      "fee_meta_xdr": "AAAAAgAAAAMAXEWbAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIduZwAFxFkQAAAAQAAAACAAAAAAAAAAAAAAAAAQAAAAAAAAEAAAAB0iyKEB11lOqVViAfgQy/OPeUXs/+e4sa52DGNDGVALAAAAABAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAAAAAAAAAMAAAAAAFxFmwAAAABrEL3mAAAAAAAAAAEAXEWfAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIduYMAFxFkQAAAAQAAAACAAAAAAAAAAAAAAAAAQAAAAAAAAEAAAAB0iyKEB11lOqVViAfgQy/OPeUXs/+e4sa52DGNDGVALAAAAABAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAAAAAAAAAMAAAAAAFxFmwAAAABrEL3mAAAAAA==",
+      "memo_type": "none",
+      "signatures": [
+        "M2SqeLt/n6t/Q583wK4HJCC2HblgVJ8A9p5Ul3+WdzX7oETEbmcF3Qte8EkQjoCSXFs0BrtWGdFPbL5+dzPhDw=="
+      ],
+      "preconditions": {
+        "timebounds": {
+          "min_time": "0",
+          "max_time": "1796259616"
+        }
+      }
+    },
+    "account_after_heartbeat": {
+      "account_id": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "sequence": "25972186929954821",
+      "sequence_ledger": 6047135,
+      "sequence_time": "1796259322",
+      "last_modified_ledger": 6047135,
+      "thresholds": {
+        "low_threshold": 0,
+        "med_threshold": 0,
+        "high_threshold": 0
+      },
+      "signers": [
+        {
+          "weight": 1,
+          "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+          "type": "ed25519_public_key"
+        },
+        {
+          "weight": 1,
+          "key": "TDJCZCQQDV2ZJ2UVKYQB7AIMX44PPFC6Z77HXCY245QMMNBRSUALAX3L",
+          "type": "preauth_tx"
+        }
+      ],
+      "balances": [
+        {
+          "balance": "9999.9999500",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "subentry_count": 2,
+      "num_sponsored": 0,
+      "num_sponsoring": 0
+    },
+    "premature_recovery": {
+      "hash": "c6c5392f58e8406b7215af393e95481269bef39b75e05f70242597909af82221",
+      "http_status": 400,
+      "response": {
+        "type": "https://stellar.org/horizon-errors/transaction_failed",
+        "title": "Transaction Failed",
+        "status": 400,
+        "detail": "The transaction failed when submitted to the stellar network. The `extras.result_codes` field on this response contains further details.  Descriptions of each code can be found at: https://developers.stellar.org/api/errors/http-status-codes/horizon-specific/transaction-failed/",
+        "extras": {
+          "envelope_xdr": "AAAABQAAAACnWObmqDj4JotKcVOoNA+M6cU8AkHWGYx9SeqlANZFXAAAAAAAAA4QAAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAAfQAXEWRAAAD6gAAAAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAFxFkQAAAAIAAAAAAAAALQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAAIAAAABAAAAAgAAAAEAAAACAAAAAAAAAAEAAAAAp1jm5qg4+CaLSnFTqDQPjOnFPAJB1hmMfUnqpQDWRVwAAAACAAAAAAAAAAAAAAAAAAAAAQDWRVwAAABAqtqgl9ao06LTXXAIFZV6pQE0WpKho/Vd8k43tXE1MzFtL9UBClDt9y5Uc3YOqTqJcqM1CNht6z5jHqVvBYaABw==",
+          "result_codes": {
+            "transaction": "tx_fee_bump_inner_failed",
+            "inner_transaction": "tx_bad_minseq_age_or_gap"
+          },
+          "result_xdr": "AAAAAAAAAMj////z0iyKEB11lOqVViAfgQy/OPeUXs/+e4sa52DGNDGVALAAAAAAAAAAAP////EAAAAAAAAAAA=="
+        }
+      }
+    },
+    "account_after_premature_recovery": {
+      "account_id": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "sequence": "25972186929954821",
+      "sequence_ledger": 6047135,
+      "sequence_time": "1796259322",
+      "last_modified_ledger": 6047135,
+      "thresholds": {
+        "low_threshold": 0,
+        "med_threshold": 0,
+        "high_threshold": 0
+      },
+      "signers": [
+        {
+          "weight": 1,
+          "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+          "type": "ed25519_public_key"
+        },
+        {
+          "weight": 1,
+          "key": "TDJCZCQQDV2ZJ2UVKYQB7AIMX44PPFC6Z77HXCY245QMMNBRSUALAX3L",
+          "type": "preauth_tx"
+        }
+      ],
+      "balances": [
+        {
+          "balance": "9999.9999500",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "subentry_count": 2,
+      "num_sponsored": 0,
+      "num_sponsoring": 0
+    },
+    "eligible": {
+      "overall_status": "HEALTHY",
+      "severity": "NONE",
+      "checks": [
+        {
+          "name": "kit_offline_integrity",
+          "status": "PASS",
+          "detail": "Verified canonical recovery transaction and signer identity",
+          "category": "INFO"
+        },
+        {
+          "name": "network_match",
+          "status": "PASS",
+          "detail": "Horizon reports the kit network",
+          "category": "INFO"
+        },
+        {
+          "name": "sequence_headroom",
+          "status": "PASS",
+          "detail": "Source sequence 25972186929954821, permitted interval [25972186929954818, 25972186929955818)",
+          "category": "INFO"
+        },
+        {
+          "name": "preauth_signer_present",
+          "status": "PASS",
+          "detail": "Matching PreAuthTx weight 1",
+          "category": "INFO"
+        },
+        {
+          "name": "recovery_authorization",
+          "status": "PASS",
+          "detail": "Recovery weight 1, required 1, expected 1",
+          "category": "INFO"
+        },
+        {
+          "name": "owner_authorization",
+          "status": "PASS",
+          "detail": "Owner master must cover source and cancellation thresholds",
+          "category": "INFO"
+        },
+        {
+          "name": "owner_signer_policy",
+          "status": "PASS",
+          "detail": "Supported recovery requires the master and this kit's PreAuthTx only",
+          "category": "INFO"
+        },
+        {
+          "name": "threshold_drift",
+          "status": "PASS",
+          "detail": "Compare live thresholds with the kit's arming assumptions",
+          "category": "INFO"
+        },
+        {
+          "name": "owner_reserve",
+          "status": "PASS",
+          "detail": "Available 99999999500 stroops after selling liabilities, required 20000000",
+          "category": "INFO"
+        },
+        {
+          "name": "inactivity_timer",
+          "status": "PASS",
+          "detail": "0 seconds remain at the observed ledger",
+          "category": "INFO"
+        }
+      ],
+      "reasons": [],
+      "evidence": {
+        "horizon_url": "https://horizon-testnet.stellar.org",
+        "owner_public_key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+        "current_sequence": "25972186929954821",
+        "target_sequence": "25972186929955818",
+        "sequence_headroom": "997",
+        "sequence_time": 1796259322,
+        "elapsed_inactivity_sec": 45,
+        "remaining_inactivity_sec": 0,
+        "thresholds": {
+          "low_threshold": 0,
+          "med_threshold": 0,
+          "high_threshold": 0
+        },
+        "signers": [
+          {
+            "weight": 1,
+            "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+            "type": "ed25519_public_key"
+          },
+          {
+            "weight": 1,
+            "key": "TDJCZCQQDV2ZJ2UVKYQB7AIMX44PPFC6Z77HXCY245QMMNBRSUALAX3L",
+            "type": "preauth_tx"
+          }
+        ]
+      },
+      "last_observed_ledger": {
+        "sequence": 6047144,
+        "closed_at": "2026-12-03T00:56:07Z",
+        "closed_at_unix": 1796259367,
+        "protocol_version": 30,
+        "base_reserve_in_stroops": 5000000,
+        "base_fee_in_stroops": 100
+      },
+      "verified_at_utc": "2026-12-03T00:56:13.541Z",
+      "suggested_action": "Review any warnings and recheck the live state before submitting."
+    },
+    "recovery": {
+      "_links": {
+        "self": {
+          "href": "https://horizon-testnet.stellar.org/transactions/f45085cbb3fcc4c4e8eed08894cb9abb4eea52eba041449d85d08f6464e3887f"
+        },
+        "account": {
+          "href": "https://horizon-testnet.stellar.org/accounts/GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD"
+        },
+        "ledger": {
+          "href": "https://horizon-testnet.stellar.org/ledgers/6047150"
+        },
+        "operations": {
+          "href": "https://horizon-testnet.stellar.org/transactions/f45085cbb3fcc4c4e8eed08894cb9abb4eea52eba041449d85d08f6464e3887f/operations{?cursor,limit,order}",
+          "templated": true
+        },
+        "effects": {
+          "href": "https://horizon-testnet.stellar.org/transactions/f45085cbb3fcc4c4e8eed08894cb9abb4eea52eba041449d85d08f6464e3887f/effects{?cursor,limit,order}",
+          "templated": true
+        },
+        "precedes": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=25972311484014592"
+        },
+        "succeeds": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=25972311484014592"
+        },
+        "transaction": {
+          "href": "https://horizon-testnet.stellar.org/transactions/f45085cbb3fcc4c4e8eed08894cb9abb4eea52eba041449d85d08f6464e3887f"
+        }
+      },
+      "id": "f45085cbb3fcc4c4e8eed08894cb9abb4eea52eba041449d85d08f6464e3887f",
+      "paging_token": "25972311484014592",
+      "successful": true,
+      "hash": "f45085cbb3fcc4c4e8eed08894cb9abb4eea52eba041449d85d08f6464e3887f",
+      "ledger": 6047150,
+      "created_at": "2026-12-03T00:56:37Z",
+      "source_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "source_account_sequence": "25972186929955818",
+      "fee_account": "GCTVRZXGVA4PQJULJJYVHKBUB6GOTRJ4AJA5MGMMPVE6VJIA2ZCVY4Y3",
+      "fee_charged": "200",
+      "max_fee": "4000",
+      "operation_count": 1,
+      "envelope_xdr": "AAAABQAAAACnWObmqDj4JotKcVOoNA+M6cU8AkHWGYx9SeqlANZFXAAAAAAAAA+gAAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAAfQAXEWRAAAD6gAAAAIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAFxFkQAAAAIAAAAAAAAALQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAAIAAAABAAAAAgAAAAEAAAACAAAAAAAAAAEAAAAAp1jm5qg4+CaLSnFTqDQPjOnFPAJB1hmMfUnqpQDWRVwAAAACAAAAAAAAAAAAAAAAAAAAAQDWRVwAAABAEy7464ERr2LHqvf6w0RWFehTXdj3WQFux1zW0kDxjeuFGvEcFBgdTvxvnTfclA8cawDIvKdyBNrU20N/bjQ8CA==",
+      "result_xdr": "AAAAAAAAAMgAAAAB0iyKEB11lOqVViAfgQy/OPeUXs/+e4sa52DGNDGVALAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAUAAAAAAAAAAAAAAAA=",
+      "fee_meta_xdr": "AAAAAgAAAAMAXEWRAAAAAAAAAACnWObmqDj4JotKcVOoNA+M6cU8AkHWGYx9SeqlANZFXAAAABdIdugAAFxFkQAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAEAXEWuAAAAAAAAAACnWObmqDj4JotKcVOoNA+M6cU8AkHWGYx9SeqlANZFXAAAABdIduc4AFxFkQAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAA==",
+      "memo_type": "none",
+      "signatures": [
+        "Ey7464ERr2LHqvf6w0RWFehTXdj3WQFux1zW0kDxjeuFGvEcFBgdTvxvnTfclA8cawDIvKdyBNrU20N/bjQ8CA=="
+      ],
+      "preconditions": {
+        "timebounds": {
+          "min_time": "0"
+        },
+        "min_account_sequence": "25972186929954818",
+        "min_account_sequence_age": "45"
+      },
+      "fee_bump_transaction": {
+        "hash": "f45085cbb3fcc4c4e8eed08894cb9abb4eea52eba041449d85d08f6464e3887f",
+        "signatures": [
+          "Ey7464ERr2LHqvf6w0RWFehTXdj3WQFux1zW0kDxjeuFGvEcFBgdTvxvnTfclA8cawDIvKdyBNrU20N/bjQ8CA=="
+        ]
+      },
+      "inner_transaction": {
+        "hash": "d22c8a101d7594ea9556201f810cbf38f7945ecffe7b8b1ae760c634319500b0",
+        "signatures": [],
+        "max_fee": "500"
+      }
+    },
+    "account_after_recovery": {
+      "account_id": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "sequence": "25972186929955818",
+      "sequence_ledger": 6047150,
+      "sequence_time": "1796259397",
+      "last_modified_ledger": 6047150,
+      "thresholds": {
+        "low_threshold": 2,
+        "med_threshold": 2,
+        "high_threshold": 2
+      },
+      "signers": [
+        {
+          "weight": 2,
+          "key": "GCTVRZXGVA4PQJULJJYVHKBUB6GOTRJ4AJA5MGMMPVE6VJIA2ZCVY4Y3",
+          "type": "ed25519_public_key"
+        },
+        {
+          "weight": 0,
+          "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+          "type": "ed25519_public_key"
+        }
+      ],
+      "balances": [
+        {
+          "balance": "9999.9999500",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "subentry_count": 2,
+      "num_sponsored": 0,
+      "num_sponsoring": 0
+    },
+    "duplicate_guard": "RECOVERY_BLOCKED before POST",
+    "former_owner_rejected": {
+      "hash": "4b8005e18a9528dcca454ba2a950513366789edce020ea27172812a14684c31d",
+      "http_status": 400,
+      "response": {
+        "type": "https://stellar.org/horizon-errors/transaction_failed",
+        "title": "Transaction Failed",
+        "status": 400,
+        "detail": "The transaction failed when submitted to the stellar network. The `extras.result_codes` field on this response contains further details.  Descriptions of each code can be found at: https://developers.stellar.org/api/errors/http-status-codes/horizon-specific/transaction-failed/",
+        "extras": {
+          "envelope_xdr": "AAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAA+gAXEWRAAAD6wAAAAEAAAAAAAAAAAAAAABrEL7GAAAAAAAAAAEAAAAAAAAACgAAABFyZWNvdmVyeV9ldmlkZW5jZQAAAAAAAAEAAAAMZm9ybWVyIG93bmVyAAAAAAAAAAEVJrJ7AAAAQLnuJ0y9F299uUFNb0InXUIQDZO44pFwGzuuApzHYF+LM0KB6UkuTwScoStKVEpb2mJHqwiPqL2cvCpa/3esXQw=",
+          "result_codes": {
+            "transaction": "tx_bad_auth"
+          },
+          "result_xdr": "AAAAAAAAAGT////6AAAAAA=="
+        }
+      }
+    },
+    "account_after_old_owner_rejected": {
+      "account_id": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "sequence": "25972186929955818",
+      "sequence_ledger": 6047150,
+      "sequence_time": "1796259397",
+      "last_modified_ledger": 6047150,
+      "thresholds": {
+        "low_threshold": 2,
+        "med_threshold": 2,
+        "high_threshold": 2
+      },
+      "signers": [
+        {
+          "weight": 2,
+          "key": "GCTVRZXGVA4PQJULJJYVHKBUB6GOTRJ4AJA5MGMMPVE6VJIA2ZCVY4Y3",
+          "type": "ed25519_public_key"
+        },
+        {
+          "weight": 0,
+          "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+          "type": "ed25519_public_key"
+        }
+      ],
+      "balances": [
+        {
+          "balance": "9999.9999500",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "subentry_count": 2,
+      "num_sponsored": 0,
+      "num_sponsoring": 0
+    },
+    "heir_control": {
+      "_links": {
+        "self": {
+          "href": "https://horizon-testnet.stellar.org/transactions/6d270eae07a4bccbc5e97cd165bd335c6bc6e5a471a804cb2c039157ce02f932"
+        },
+        "account": {
+          "href": "https://horizon-testnet.stellar.org/accounts/GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD"
+        },
+        "ledger": {
+          "href": "https://horizon-testnet.stellar.org/ledgers/6047154"
+        },
+        "operations": {
+          "href": "https://horizon-testnet.stellar.org/transactions/6d270eae07a4bccbc5e97cd165bd335c6bc6e5a471a804cb2c039157ce02f932/operations{?cursor,limit,order}",
+          "templated": true
+        },
+        "effects": {
+          "href": "https://horizon-testnet.stellar.org/transactions/6d270eae07a4bccbc5e97cd165bd335c6bc6e5a471a804cb2c039157ce02f932/effects{?cursor,limit,order}",
+          "templated": true
+        },
+        "precedes": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=asc&cursor=25972328663879680"
+        },
+        "succeeds": {
+          "href": "https://horizon-testnet.stellar.org/transactions?order=desc&cursor=25972328663879680"
+        },
+        "transaction": {
+          "href": "https://horizon-testnet.stellar.org/transactions/6d270eae07a4bccbc5e97cd165bd335c6bc6e5a471a804cb2c039157ce02f932"
+        }
+      },
+      "id": "6d270eae07a4bccbc5e97cd165bd335c6bc6e5a471a804cb2c039157ce02f932",
+      "paging_token": "25972328663879680",
+      "successful": true,
+      "hash": "6d270eae07a4bccbc5e97cd165bd335c6bc6e5a471a804cb2c039157ce02f932",
+      "ledger": 6047154,
+      "created_at": "2026-12-03T00:56:57Z",
+      "source_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "source_account_sequence": "25972186929955819",
+      "fee_account": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+      "fee_charged": "100",
+      "max_fee": "1000",
+      "operation_count": 1,
+      "envelope_xdr": "AAAAAgAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAA+gAXEWRAAAD6wAAAAEAAAAAAAAAAAAAAABrEL7PAAAAAAAAAAEAAAAAAAAACgAAABFyZWNvdmVyeV9ldmlkZW5jZQAAAAAAAAEAAAAPaGVpciBhdXRob3JpemVkAAAAAAAAAAABANZFXAAAAEBpDMN9uquOj9EqtP2W74x1Frn4Byz6y7xrSJDLL5awCBylVa5NFiYw7VkGkdZAJ7nakuNd6cCcetAvz9R/Ak4M",
+      "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAAKAAAAAAAAAAA=",
+      "fee_meta_xdr": "AAAAAgAAAAMAXEWuAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIduYMAFxFkQAAA+oAAAACAAAAAAAAAAAAAAAAAAICAgAAAAEAAAAAp1jm5qg4+CaLSnFTqDQPjOnFPAJB1hmMfUnqpQDWRVwAAAACAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAAAAAAAAAMAAAAAAFxFrgAAAABrEL5FAAAAAAAAAAEAXEWyAAAAAAAAAABYsfDZuR5UxAJ5COQHnbou3s0bZu9d7PeyVQYqFSayewAAABdIduWoAFxFkQAAA+oAAAACAAAAAAAAAAAAAAAAAAICAgAAAAEAAAAAp1jm5qg4+CaLSnFTqDQPjOnFPAJB1hmMfUnqpQDWRVwAAAACAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAABAAAAAAAAAAMAAAAAAFxFrgAAAABrEL5FAAAAAA==",
+      "memo_type": "none",
+      "signatures": [
+        "aQzDfbqrjo/RKrT9lu+MdRa5+Acs+su8a0iQyy+WsAgcpVWuTRYmMO1ZBpHWQCe52pLjXenAnHrQL8/UfwJODA=="
+      ],
+      "preconditions": {
+        "timebounds": {
+          "min_time": "0",
+          "max_time": "1796259535"
+        }
+      }
+    },
+    "consumed": {
+      "overall_status": "RECOVERY_BLOCKED",
+      "severity": "CRITICAL",
+      "checks": [
+        {
+          "name": "kit_offline_integrity",
+          "status": "PASS",
+          "detail": "Verified canonical recovery transaction and signer identity",
+          "category": "INFO"
+        },
+        {
+          "name": "network_match",
+          "status": "PASS",
+          "detail": "Horizon reports the kit network",
+          "category": "INFO"
+        },
+        {
+          "name": "sequence_headroom",
+          "status": "FAIL",
+          "detail": "State consistent with recovery already consumed. Confirm the transaction result.",
+          "category": "RECOVERY_BREAKING"
+        },
+        {
+          "name": "preauth_signer_present",
+          "status": "FAIL",
+          "detail": "Matching PreAuthTx absent. Inspect transaction history for arming, cancellation or consumption.",
+          "category": "RECOVERY_BREAKING"
+        },
+        {
+          "name": "owner_authorization",
+          "status": "FAIL",
+          "detail": "Owner master must cover source and cancellation thresholds",
+          "category": "RECOVERY_BREAKING"
+        },
+        {
+          "name": "owner_signer_policy",
+          "status": "FAIL",
+          "detail": "Supported recovery requires the master and this kit's PreAuthTx only",
+          "category": "RECOVERY_BREAKING"
+        },
+        {
+          "name": "threshold_drift",
+          "status": "WARN",
+          "detail": "Compare live thresholds with the kit's arming assumptions",
+          "category": "SECURITY_RELEVANT_NON_BREAKING"
+        },
+        {
+          "name": "owner_reserve",
+          "status": "PASS",
+          "detail": "Available 99999999400 stroops after selling liabilities, required 20000000",
+          "category": "INFO"
+        },
+        {
+          "name": "inactivity_timer",
+          "status": "PASS",
+          "detail": "45 seconds remain at the observed ledger",
+          "category": "INFO"
+        }
+      ],
+      "reasons": [
+        "sequence_headroom: State consistent with recovery already consumed. Confirm the transaction result.",
+        "preauth_signer_present: Matching PreAuthTx absent. Inspect transaction history for arming, cancellation or consumption.",
+        "owner_authorization: Owner master must cover source and cancellation thresholds",
+        "owner_signer_policy: Supported recovery requires the master and this kit's PreAuthTx only",
+        "threshold_drift: Compare live thresholds with the kit's arming assumptions"
+      ],
+      "evidence": {
+        "horizon_url": "https://horizon-testnet.stellar.org",
+        "owner_public_key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+        "current_sequence": "25972186929955819",
+        "target_sequence": "25972186929955818",
+        "sequence_headroom": "-1",
+        "sequence_time": 1796259417,
+        "elapsed_inactivity_sec": 0,
+        "remaining_inactivity_sec": 45,
+        "thresholds": {
+          "low_threshold": 2,
+          "med_threshold": 2,
+          "high_threshold": 2
+        },
+        "signers": [
+          {
+            "weight": 2,
+            "key": "GCTVRZXGVA4PQJULJJYVHKBUB6GOTRJ4AJA5MGMMPVE6VJIA2ZCVY4Y3",
+            "type": "ed25519_public_key"
+          },
+          {
+            "weight": 0,
+            "key": "GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD",
+            "type": "ed25519_public_key"
+          }
+        ]
+      },
+      "last_observed_ledger": {
+        "sequence": 6047154,
+        "closed_at": "2026-12-03T00:56:57Z",
+        "closed_at_unix": 1796259417,
+        "protocol_version": 30,
+        "base_reserve_in_stroops": 5000000,
+        "base_fee_in_stroops": 100
+      },
+      "verified_at_utc": "2026-12-03T00:57:02.628Z",
+      "suggested_action": "Review the failed checks and confirm ledger history before changing the account."
+    }
+  }
+}

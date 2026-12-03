@@ -37,7 +37,32 @@ Executed `test/testnet.e2e.test.ts` (real wall-clock `minSeqAge = 20s`, fresh CL
 ## Reproduce
 
 ```bash
-npm install
+npm ci --ignore-scripts
 npm test
 npm run test:testnet
 ```
+
+## Hardened SDK and CLI run
+
+The sections above record the original milestone proof. The complete hardened run used clean source `736931cc3e49206dfad552d018cfbbd07c6f8f26`, Node.js 22.23.5, Stellar SDK 17.5.0, Protocol 30, Core 30.0.0 and Horizon 30.0.1. It ran against SDF Testnet on 2026-12-03. The owner and heir were fresh disposable accounts.
+
+| Step | Ledger | Transaction or result |
+| --- | ---: | --- |
+| Revoke provisional arming | 6047125 | [83e5d4f5…](https://stellar.expert/explorer/testnet/tx/83e5d4f52961fbca451edbee075944c797944bfd188c1c3af4d0bd40edfdc2c5) |
+| Arm exported kit | 6047127 | [f50553a0…](https://stellar.expert/explorer/testnet/tx/f50553a0f521d57f22033078c3e5c2a89a83253fbff2c7d1459b3e9d524f083d) |
+| Fresh CLI import and status | 6047128 | Offline exact identity verified and live report HEALTHY. See raw ledger observed by the CLI. |
+| Ordinary owner ManageData | 6047131 | [b4a42d4b…](https://stellar.expert/explorer/testnet/tx/b4a42d4bf1b84bd2cb4ef8077930085eb7b53ececb5f24355154efd677074c3e), sequence time advances 20 seconds |
+| Unauthorized heartbeat | Rejected before inclusion | `tx_bad_auth`, owner sequence and sequence time unchanged |
+| Owner heartbeat | 6047135 | [086ce498…](https://stellar.expert/explorer/testnet/tx/086ce498bc332567fb37ed893be23413a4354d4590125d562b470e9eab360ce7), sequence time advances another 20 seconds |
+| Premature FeeBump | Rejected before inclusion | `tx_fee_bump_inner_failed` / `tx_bad_minseq_age_or_gap`, matching signer and source sequence preserved |
+| Heir FeeBump after inactivity | 6047150 | [f45085cb…](https://stellar.expert/explorer/testnet/tx/f45085cbb3fcc4c4e8eed08894cb9abb4eea52eba041449d85d08f6464e3887f), exact inner hash `d22c8a101d7594ea9556201f810cbf38f7945ecffe7b8b1ae760c634319500b0` |
+| Duplicate through SDK | Preflight refused | RECOVERY_BLOCKED. No second POST. |
+| Former owner signs ManageData | Rejected before inclusion | `tx_bad_auth`, recovered account signer set and source sequence unchanged |
+| Heir signs ManageData | 6047154 | [6d270eae…](https://stellar.expert/explorer/testnet/tx/6d270eae07a4bccbc5e97cd165bd335c6bc6e5a471a804cb2c039157ce02f932) |
+| Verify consumed kit | See raw ledger | RECOVERY_BLOCKED, with transaction result confirming rotation and removal of the PreAuthTx signer |
+
+The preflight stopped premature SDK construction. A separately constructed, lower-bid FeeBump was then submitted to show the actual protocol rejection. The rejected heartbeat and successful heartbeat share a hash because only their signatures differed. In successful recovery the heir was the fee payer and the owner's native balance was unchanged across that transaction.
+
+[Sanitized Testnet responses and verification reports](evidence/testnet-736931c.json) include the exact kit, network and runtime details, ledger observations, transaction records with result XDR, and the original response bodies for protocol rejections. SHA-256 is `0ebe9bca10c18b5032a83501d94d9ff78a458f20404c3ce5f0acf7ee7d9c01a8`.
+
+The earlier exact-SHA attempts stopped on provider connectivity. At `6d206a2`, arming, cancellation and ordinary activity were confirmed and the bad heartbeat was rejected before an account fetch failed. The first `736931c` attempt stopped during Friendbot funding. The complete run of `736931c` used the same code in a clean checkout and succeeded after rerunning with network access outside the execution sandbox. Repeat runs still depend on SDF endpoint availability.

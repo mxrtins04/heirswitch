@@ -1,0 +1,63 @@
+{
+  "wallet": "freighter",
+  "address": "GAJCKSPYAPKB3MWUVUVQOJCVPXV6KEWY4ZXEYIADMNDHCX6V42IE2QSJ",
+  "target": "GAEMQLYCXLIX7FNIDMKB5QOF2PKYTU2HYIZ7CGNWJNOIZARP67Q2QHWU",
+  "unsigned_arm_tx_xdr": "AAAAAgAAAAASJUn4A9QdstStKwckVX3r5RLY5m5MIANjRnFf1eaQTQAAA+gAXEW4AAAAAQAAAAEAAAAAAAAAAAAAAABrEMEcAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAGwADzNp5B4LCYqWW7huWVVnYBap0k26fq1QsQedGp5egAAAAEAAAAAAAAAAA==",
+  "armed_signer": {
+    "weight": 1,
+    "key": "TCYAAPGNU6IHQLBGFJMW5YNZMVKZ3AC2U5ETN2P2WVBMIHTUNJ4XUFT2",
+    "type": "preauth_tx"
+  },
+  "testnet_signature_verified": true,
+  "mainnet_signature_rejected_offline": true,
+  "exact_body_preserved": true,
+  "transaction": {
+    "id": "fca7fb1014df4564a035938ab8942097be87baf7c5986ce248fcb5c3863bcf36",
+    "paging_token": "25972706621001728",
+    "successful": true,
+    "hash": "fca7fb1014df4564a035938ab8942097be87baf7c5986ce248fcb5c3863bcf36",
+    "ledger": 6047242,
+    "created_at": "2026-12-03T01:04:17Z",
+    "source_account": "GAJCKSPYAPKB3MWUVUVQOJCVPXV6KEWY4ZXEYIADMNDHCX6V42IE2QSJ",
+    "source_account_sequence": "25972354433679361",
+    "fee_account": "GAJCKSPYAPKB3MWUVUVQOJCVPXV6KEWY4ZXEYIADMNDHCX6V42IE2QSJ",
+    "fee_charged": "100",
+    "max_fee": "1000",
+    "operation_count": 1,
+    "envelope_xdr": "AAAAAgAAAAASJUn4A9QdstStKwckVX3r5RLY5m5MIANjRnFf1eaQTQAAA+gAXEW4AAAAAQAAAAEAAAAAAAAAAAAAAABrEMEcAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAGwADzNp5B4LCYqWW7huWVVnYBap0k26fq1QsQedGp5egAAAAEAAAAAAAAAAdXmkE0AAABAsnf98xy/T4TjbBPqew4iMQKmyr+iFiS6WCbXaBDbSqAjyuXVCrtbWX9eAFFwf7SVV8499aaIdeCGN8wap5p1Cw==",
+    "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAAFAAAAAAAAAAA=",
+    "fee_meta_xdr": "AAAAAgAAAAMAXEW4AAAAAAAAAAASJUn4A9QdstStKwckVX3r5RLY5m5MIANjRnFf1eaQTQAAABdIdugAAFxFuAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAEAXEYKAAAAAAAAAAASJUn4A9QdstStKwckVX3r5RLY5m5MIANjRnFf1eaQTQAAABdIduecAFxFuAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAA==",
+    "memo_type": "none",
+    "signatures": [
+      "snf98xy/T4TjbBPqew4iMQKmyr+iFiS6WCbXaBDbSqAjyuXVCrtbWX9eAFFwf7SVV8499aaIdeCGN8wap5p1Cw=="
+    ],
+    "preconditions": {
+      "timebounds": {
+        "min_time": "0",
+        "max_time": "1796260124"
+      }
+    }
+  },
+  "source_commit": "736931cc3e49206dfad552d018cfbbd07c6f8f26",
+  "wallet_version": "5.53.1",
+  "wallet_bridge": "@stellar/varial-sdk 7.0.0",
+  "chromium": "151.0.7922.34",
+  "expected_network": "Test SDF Network ; September 2015",
+  "protocol": 30,
+  "preview": {
+    "network": "Test Net",
+    "operation": "Set Options",
+    "fee": "0.0001 XLM",
+    "signer_weight": 1,
+    "signer_visible_format": "abbreviated hexadecimal",
+    "signer_displayed": "B000…797A",
+    "showed_full_envelope_xdr": true
+  },
+  "network_mismatch_previously_observed": "Varial is set to Main Net. The transaction you’re trying to sign is on Test Net. Signing this transaction is not possible at the moment.",
+  "connection_behavior": "After switching to Test Net, the site required a separate connection approval.",
+  "malformed_envelope_observation": {
+    "request_xdr": "AAAA",
+    "api_error_code": -1,
+    "api_message": "The wallet encountered an internal error. Please try again or contact the wallet if the problem persists."
+  }
+}

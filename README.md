@@ -2,7 +2,7 @@
 
 Arm a recovery key for an existing Stellar account. If the account stops originating transactions for a chosen interval, an exact, pre-authorized transaction can rotate control to the designated recovery key. Assets stay in the original Stellar account.
 
-The SDK and CLI are for Stellar developers and operators who control a master-key-only Classic account and can give a trusted person a Recovery Kit in advance. Stellar validators enforce the transaction hash, inactivity and signer change. The toolkit holds no keys, runs no recovery service, and deploys no contract.
+The TypeScript library and command-line tool are for developers who manage Stellar Classic accounts. Use it with a master-key-only account and give the kit to a trusted recovery holder in advance. Stellar validators enforce the transaction hash, inactivity and signer change. The toolkit holds no keys, runs no recovery service, and deploys no contract.
 
 ## Run the Testnet demonstration
 

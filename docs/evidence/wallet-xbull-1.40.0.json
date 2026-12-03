@@ -1,0 +1,93 @@
+{
+  "wallet": "xbull",
+  "address": "GAXMMGWV42AWADMRLDUWT5UVQWJFV2OPNIYRY2QU2SNHRQXLDFKYGZAX",
+  "target": "GAR6GDIEWXDXFXKIZJY3Z5GI2YWSHIIQC2Z3OL5QLNW2PZ6JOBIO6PPY",
+  "unsigned_arm_tx_xdr": "AAAAAgAAAAAuxhrV5oFgDZFY6Wn2lYWSWunPajEcahTUmnjC6xlVgwAAA+gAXEXnAAAAAQAAAAEAAAAAAAAAAAAAAABrEMCoAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAGthK7dLA3xEzYc4dx4DEdZNas7D+O5Gbz7e07G87JUDwAAAAEAAAAAAAAAAA==",
+  "armed_signer": {
+    "weight": 1,
+    "key": "TCWYJLW5FQG7CEZWDTQ5Y6AMI5MTLKZ3B7R3SGN47N5U5RXTWJKA7FN4",
+    "type": "preauth_tx"
+  },
+  "testnet_signature_verified": true,
+  "mainnet_signature_rejected_offline": true,
+  "exact_body_preserved": true,
+  "transaction": {
+    "id": "4f25976562e04cdb17b9f064f7982fd61a2299a7691803a85951ed035d6cc2a6",
+    "paging_token": "25972612131721216",
+    "successful": true,
+    "hash": "4f25976562e04cdb17b9f064f7982fd61a2299a7691803a85951ed035d6cc2a6",
+    "ledger": 6047220,
+    "created_at": "2026-12-03T01:02:27Z",
+    "source_account": "GAXMMGWV42AWADMRLDUWT5UVQWJFV2OPNIYRY2QU2SNHRQXLDFKYGZAX",
+    "source_account_sequence": "25972556297142273",
+    "fee_account": "GAXMMGWV42AWADMRLDUWT5UVQWJFV2OPNIYRY2QU2SNHRQXLDFKYGZAX",
+    "fee_charged": "100",
+    "max_fee": "1000",
+    "operation_count": 1,
+    "envelope_xdr": "AAAAAgAAAAAuxhrV5oFgDZFY6Wn2lYWSWunPajEcahTUmnjC6xlVgwAAA+gAXEXnAAAAAQAAAAEAAAAAAAAAAAAAAABrEMCoAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAGthK7dLA3xEzYc4dx4DEdZNas7D+O5Gbz7e07G87JUDwAAAAEAAAAAAAAAAesZVYMAAABAaKeys3cUYrIRetNUsa69zATMtkZJjRlaI1YbgZoObYDWkhIRYRoUf7qUyPNHwBMWpm7WDNA0mpR4R3SGM/JyAA==",
+    "result_xdr": "AAAAAAAAAGQAAAAAAAAAAQAAAAAAAAAFAAAAAAAAAAA=",
+    "fee_meta_xdr": "AAAAAgAAAAMAXEXnAAAAAAAAAAAuxhrV5oFgDZFY6Wn2lYWSWunPajEcahTUmnjC6xlVgwAAABdIdugAAFxF5wAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAEAXEX0AAAAAAAAAAAuxhrV5oFgDZFY6Wn2lYWSWunPajEcahTUmnjC6xlVgwAAABdIduecAFxF5wAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAA==",
+    "memo_type": "none",
+    "signatures": [
+      "aKeys3cUYrIRetNUsa69zATMtkZJjRlaI1YbgZoObYDWkhIRYRoUf7qUyPNHwBMWpm7WDNA0mpR4R3SGM/JyAA=="
+    ],
+    "preconditions": {
+      "timebounds": {
+        "min_time": "0",
+        "max_time": "1796260008"
+      }
+    }
+  },
+  "source_commit": "736931cc3e49206dfad552d018cfbbd07c6f8f26",
+  "wallet_version": "1.40.0",
+  "wallet_bridge": "@creit.tech/stellar-wallets-kit 2.8.0",
+  "chromium": "151.0.7922.34",
+  "expected_network": "Test SDF Network ; September 2015",
+  "protocol": 30,
+  "preview": {
+    "network": "TESTNET",
+    "operation": "Set options",
+    "fee": "0.0001 XLM",
+    "signer_weight": 1,
+    "signer_visible_format": "32-byte preAuthTx buffer",
+    "displayed_preauth_bytes": [
+      173,
+      132,
+      174,
+      221,
+      44,
+      13,
+      241,
+      19,
+      54,
+      28,
+      225,
+      220,
+      120,
+      12,
+      71,
+      89,
+      53,
+      171,
+      59,
+      15,
+      227,
+      185,
+      25,
+      188,
+      251,
+      123,
+      78,
+      198,
+      243,
+      178,
+      84,
+      15
+    ]
+  },
+  "malformed_envelope_observation": {
+    "request_xdr": "AAAA",
+    "wallet_message": "The transaction you are trying to sign is invalid",
+    "signing_confirmation_available": false
+  }
+}
