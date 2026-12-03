@@ -55,6 +55,7 @@ export function createHorizonAdapter(horizonUrl: string, timeoutMs = 15_000): Ho
         const response = await fetch(url, {
           signal: AbortSignal.timeout(timeoutMs),
           cache: "no-store",
+          headers: { Connection: "close" },
           redirect: "error",
         });
         if (attempt || (response.status < 500 && response.status !== 429)) return response;

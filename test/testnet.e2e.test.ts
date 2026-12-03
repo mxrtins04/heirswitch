@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -17,9 +17,23 @@ const NETWORK = Networks.TESTNET;
 const server = new Horizon.Server(HORIZON_URL);
 
 async function jsonRequest(url: string) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(20_000), cache: "no-store" });
-  assert.equal(res.ok, true, `GET ${new URL(url).hostname} returned HTTP ${res.status}`);
-  return await res.json();
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(12_000), cache: "no-store", headers: { Connection: "close" },
+      });
+      if (!res.ok) {
+        if (res.status < 500 && res.status !== 429) throw new Error(`HTTP ${res.status}`);
+        await res.body?.cancel();
+      } else {
+        return await res.json();
+      }
+    } catch (err) {
+      if (attempt === 3 || (err instanceof Error && err.message.startsWith("HTTP "))) throw err;
+    }
+    await sleep(500 * attempt);
+  }
+  throw new Error(`Read failed after three attempts at ${new URL(url).hostname}`);
 }
 
 async function fund(key: Keypair) {
@@ -28,7 +42,7 @@ async function fund(key: Keypair) {
 
 type Envelope = ReturnType<typeof TransactionBuilder.fromXDR>;
 
-test("Testnet account recovery, owner activity, cancellation, heir control and rejection cases", { timeout: 240_000 }, async (t) => {
+test("Testnet account recovery, owner activity, cancellation, heir control and rejection cases", { timeout: 360_000 }, async (t) => {
   const owner = Keypair.random();
   const heir = Keypair.random();
   const dir = await mkdtemp(join(tmpdir(), "stellar-recovery-e2e-"));
@@ -57,7 +71,7 @@ test("Testnet account recovery, owner activity, cancellation, heir control and r
 
   function cli(...args: string[]) {
     return JSON.parse(execFileSync(process.execPath, ["dist/src/cli.js", ...args], {
-      encoding: "utf8", timeout: 30_000,
+      encoding: "utf8", timeout: 90_000,
     }));
   }
 
@@ -82,7 +96,7 @@ test("Testnet account recovery, owner activity, cancellation, heir control and r
   async function rejected(name: string, tx: Envelope, expectedCode: string) {
     const hash = Buffer.from(tx.hash()).toString("hex");
     const res = await fetch(`${HORIZON_URL}/transactions`, {
-      method: "POST", body: new URLSearchParams({ tx: tx.toXDR() }), signal: AbortSignal.timeout(25_000),
+      method: "POST", headers: { Connection: "close" }, body: new URLSearchParams({ tx: tx.toXDR() }), signal: AbortSignal.timeout(25_000),
     });
     assert.equal(res.status, 400);
     const body = await res.json();
@@ -122,7 +136,6 @@ test("Testnet account recovery, owner activity, cancellation, heir control and r
   assert.equal(afterCancel.signers.some(({ key }: { key: string }) => key === first.pre_auth_tx_strkey), false);
 
   const generated = initialize(kitPath);
-  const { readFile } = await import("node:fs/promises");
   const kit = parseRecoveryKit(await readFile(kitPath, "utf8"));
   const arm = fromXdr(generated.unsigned_arm_tx_xdr);
   arm.sign(owner);
@@ -158,7 +171,7 @@ test("Testnet account recovery, owner activity, cancellation, heir control and r
 
   const plan = { kit, feeSourcePublicKey: heir.publicKey(), maxBaseFeeStroops: "2000", horizonUrl: HORIZON_URL };
   await assert.rejects(buildRecoveryFeeBumpTransaction(plan), /inactivity window not yet elapsed/);
-  const premature = await buildRecoveryFeeBumpTransaction({ ...plan, skipLiveEligibilityCheck: true });
+  const premature = await buildRecoveryFeeBumpTransaction({ ...plan, maxBaseFeeStroops: "1800", skipLiveEligibilityCheck: true });
   premature.sign(heir);
   await rejected("premature_recovery", premature, "tx_bad_minseq_age_or_gap");
   const stillArmed = await account("account_after_premature_recovery");

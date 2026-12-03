@@ -137,6 +137,7 @@ export async function submitRecoveryFeeBump(params: FeeBumpPlan & {
   try {
     response = await fetch(endpoint, {
       method: "POST",
+      headers: { Connection: "close" },
       body: new URLSearchParams({ tx: signedXdr }),
       signal: AbortSignal.timeout(25_000),
       redirect: "error",
