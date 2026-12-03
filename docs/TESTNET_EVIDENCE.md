@@ -24,7 +24,7 @@ Executed `test/testnet.e2e.test.ts` (real wall-clock `minSeqAge = 20s`, fresh CL
 **Verified Assertions:**
 - Fresh subprocess `node dist/src/cli.js verify` returned `HEALTHY` (exit `0`) before recovery.
 - Premature `buildRecoveryFeeBumpTransaction` refused with `inactivity window not yet elapsed`.
-- After real wall-clock `20s`, heir-funded `FeeBumpTransaction` rotated control and auto-removed `PreAuthTx`.
+- After the ledger observed at least `20s` of sequence inactivity, heir-funded `FeeBumpTransaction` rotated control and auto-removed `PreAuthTx`.
 - Post-recovery `verifyRecoveryHealth` returned `RECOVERY_BLOCKED` (`already consumed`).
 
 ---
@@ -34,13 +34,7 @@ Executed `test/testnet.e2e.test.ts` (real wall-clock `minSeqAge = 20s`, fresh CL
 - **Premature recovery (`tx_bad_minseq_age_or_gap`, `PreAuthTx` preserved):** Verified on `GALYXLFPEUTWWDG3MGNTGKPOO3M2XDXYIZRZHJGYIHD5BX7ZXXUMWNUR` (arm tx `c670f60603dad59c71fc55bffa752d2245a308308e1d7e0af91e7bda9fd8b81b`, executed via FeeBump `b38b4fb7161bb8cdd9f140f937d956ff09a859f09d8a0ab040a59d62cbc03c4f`).
 - **Non-source sponsored tx leaves `seq_time` unchanged:** Owner `GCOAGEHCXMJQYDWKBFGK6V3NPM5BM7YKUDMCE4PFIGQTIURMKOUYVXIS` baseline `a7d2f7c42bb10f3f9e550981520516a905450027bb89c57b249aff884f076f16` (`seq_time=1796195211`), owner-signed sponsored payment `71e56e9de82b6f3b3a5fd495e34feb87f2eeab388f278d37a3790380caccecf5` (XLM moved, `seq_time` unchanged), followed by `BumpSequence` heartbeat `eddec4cc6a3cd75af4dffd71f23fd48d4d783631c5045b13645338dc31d8fb8d` (`seq_time` advanced `+30s`).
 
-## Reproduce
-
-```bash
-npm ci --ignore-scripts
-npm test
-npm run test:testnet
-```
+For offline inspection and the opt-in live reproduction command, see the [reviewer guide](REVIEWER_GUIDE.md).
 
 ## Hardened SDK and CLI run
 
