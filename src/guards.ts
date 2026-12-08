@@ -1,6 +1,6 @@
 import { Networks, StrKey } from "@stellar/stellar-sdk";
 
-const STELLAR_SECRET_SEED_REGEX = /\bS[A-Z2-7]{55}\b/;
+const STELLAR_SECRET_SEED_REGEX = /(?<![A-Z2-7])S[A-Z2-7]{55}(?![A-Z2-7])/;
 
 export function assertNoSecretSeed(serializedPayload: string): void {
   if (STELLAR_SECRET_SEED_REGEX.test(serializedPayload)) {
@@ -74,4 +74,10 @@ export function assertBuilderSequence(value: string): bigint {
     throw new Error("Next sequence is exhausted or reserved for account creation");
   }
   return next;
+}
+
+export function assertTimeoutSeconds(timeoutSeconds: number): void {
+  if (!Number.isSafeInteger(timeoutSeconds) || timeoutSeconds <= 0) {
+    throw new Error("timeoutSeconds must be a positive integer");
+  }
 }

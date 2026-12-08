@@ -6,7 +6,7 @@ import {
   Transaction,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
-import { assertBuilderSequence, assertFee, assertNetworkPassphrase, assertValidEd25519PublicKey, MAX_SEQUENCE } from "./guards.js";
+import { assertBuilderSequence, assertFee, assertNetworkPassphrase, assertTimeoutSeconds, assertValidEd25519PublicKey, MAX_SEQUENCE } from "./guards.js";
 import { parseRecoveryKit, serializeRecoveryKit, verifyRecoveryKitOffline } from "./kit.js";
 import { RecoveryKitV1 } from "./types.js";
 import { createHorizonAdapter, horizonEndpoint, HorizonSnapshotAdapter, readHorizonSnapshot, verifyRecoveryHealth } from "./verifier.js";
@@ -180,6 +180,8 @@ export function buildCancelRecoveryTransaction(params: {
 
   assertBuilderSequence(params.currentSequence);
   assertFee(params.feeStroops ?? "1000", 0xffffffffn);
+  const timeout = params.timeoutSeconds ?? 300;
+  assertTimeoutSeconds(timeout);
   const hashBuf = Buffer.from(params.kit.tx_hash_sha256, "hex");
   const accountView = new Account(params.kit.owner_public_key, params.currentSequence);
 
@@ -192,7 +194,7 @@ export function buildCancelRecoveryTransaction(params: {
         signer: { preAuthTx: hashBuf, weight: 0 },
       })
     )
-    .setTimeout(params.timeoutSeconds ?? 300)
+    .setTimeout(timeout)
     .build();
 }
 
@@ -210,6 +212,8 @@ export function buildHeartbeatTransaction(params: {
   assertValidEd25519PublicKey(params.ownerPublicKey, "ownerPublicKey");
   assertNetworkPassphrase(params.networkPassphrase);
   assertFee(params.feeStroops ?? "1000", 0xffffffffn);
+  const timeout = params.timeoutSeconds ?? 300;
+  assertTimeoutSeconds(timeout);
   const nextSeq = assertBuilderSequence(params.currentSequence).toString();
   const accountView = new Account(params.ownerPublicKey, params.currentSequence);
 
@@ -218,6 +222,6 @@ export function buildHeartbeatTransaction(params: {
     networkPassphrase: params.networkPassphrase,
   })
     .addOperation(Operation.bumpSequence({ bumpTo: nextSeq }))
-    .setTimeout(params.timeoutSeconds ?? 300)
+    .setTimeout(timeout)
     .build();
 }

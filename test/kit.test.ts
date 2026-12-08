@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Account, Asset, Keypair, Memo, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Account, Asset, Keypair, Memo, Networks, Operation, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import {
   assertMainnetGuard,
   buildArmRecoveryTransaction,
@@ -232,4 +232,125 @@ test("valid varying sequences, ages and weights round-trip and mutated XDR fails
     { sequenceHeadroom: 1n }, { inactivitySeconds: 0 }, { inactivitySeconds: Number.MAX_SAFE_INTEGER + 1 },
     { innerFeeStroops: "4294967296" }, { recoveryDestination: OWNER.publicKey() },
   ]) assert.throws(() => buildUnsignedRecoveryTransaction({ ...options, ...overrides }));
+});
+
+test("raw XDR inspection independently verifies CAP-21 preconditions and SetOptions rotation", () => {
+  const kit = makeValidKit();
+  const decoded = xdr.TransactionEnvelope.fromXDR(kit.unsigned_recovery_tx_xdr, "base64");
+  const env = JSON.parse(JSON.stringify(decoded)) as {
+    tx: {
+      signatures: unknown[];
+      tx: {
+        source_account: string;
+        seq_num: string;
+        fee: number;
+        memo: string;
+        cond: {
+          v2: {
+            min_seq_num: string;
+            min_seq_age: string;
+            min_seq_ledger_gap: number;
+            extra_signers: unknown[];
+            ledger_bounds: unknown;
+          };
+        };
+        operations: Array<{
+          source_account: unknown;
+          body: {
+            set_options: {
+              master_weight: number;
+              low_threshold: number;
+              med_threshold: number;
+              high_threshold: number;
+              inflation_dest: unknown;
+              clear_flags: unknown;
+              set_flags: unknown;
+              home_domain: unknown;
+              signer: { key: string; weight: number };
+            };
+          };
+        }>;
+      };
+    };
+  };
+  assert.ok("tx" in env);
+  assert.equal(env.tx.signatures.length, 0);
+  const tx = env.tx.tx;
+  assert.equal(tx.source_account, OWNER.publicKey());
+  assert.equal(tx.seq_num, "1500");
+  assert.equal(tx.fee, 500);
+  assert.equal(tx.memo, "none");
+  const condV2 = tx.cond.v2;
+  assert.equal(condV2.min_seq_num, "1000");
+  assert.equal(condV2.min_seq_age, "86400");
+  assert.equal(condV2.min_seq_ledger_gap, 0);
+  assert.equal(condV2.extra_signers.length, 0);
+  assert.equal(condV2.ledger_bounds, null);
+  assert.equal(tx.operations.length, 1);
+  const op = tx.operations[0];
+  assert.equal(op.source_account, null);
+  const setOpts = op.body.set_options;
+  assert.equal(setOpts.master_weight, 0);
+  assert.equal(setOpts.low_threshold, 2);
+  assert.equal(setOpts.med_threshold, 2);
+  assert.equal(setOpts.high_threshold, 2);
+  assert.equal(setOpts.inflation_dest, null);
+  assert.equal(setOpts.clear_flags, null);
+  assert.equal(setOpts.set_flags, null);
+  assert.equal(setOpts.home_domain, null);
+  assert.deepEqual(setOpts.signer, { key: HEIR.publicKey(), weight: 2 });
+});
+
+test("rejects non-positive timeoutSeconds, underscore-adjacent secret seeds, and invalid arm/cancel inputs", () => {
+  const kit = makeValidKit();
+  for (const badTimeout of [0, -1, -300, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => buildArmRecoveryTransaction({
+      ownerPublicKey: OWNER.publicKey(), currentSequence: "1000",
+      recoveryTxHashHex: kit.tx_hash_sha256, networkPassphrase: TESTNET, timeoutSeconds: badTimeout,
+    }), /timeoutSeconds/);
+    assert.throws(() => buildCancelRecoveryTransaction({
+      kit, currentSequence: "1001", timeoutSeconds: badTimeout,
+    }), /timeoutSeconds/);
+    assert.throws(() => buildHeartbeatTransaction({
+      ownerPublicKey: OWNER.publicKey(), currentSequence: "1001",
+      networkPassphrase: TESTNET, timeoutSeconds: badTimeout,
+    }), /timeoutSeconds/);
+  }
+
+  // Secret seed adjacent to underscores (word chars) must still be caught
+  const resAdjacent = verifyRecoveryKitOffline({
+    ...kit,
+    recovery_instructions: [`backup_${OWNER.secret()}_key`],
+  });
+  assert.equal(resAdjacent.ok, false);
+  assert.ok(resAdjacent.errors.some((e) => e.includes("SECURITY VIOLATION")));
+
+  // Arming with insufficient weight or invalid hash or reserved ledger-start sequence
+  assert.throws(() => buildArmRecoveryTransaction({
+    ownerPublicKey: OWNER.publicKey(), currentSequence: "1000",
+    recoveryTxHashHex: kit.tx_hash_sha256, networkPassphrase: TESTNET,
+    signerWeight: 1, ownerThresholds: { low: 1, med: 1, high: 2 },
+  }), /must cover/);
+  assert.throws(() => buildArmRecoveryTransaction({
+    ownerPublicKey: OWNER.publicKey(), currentSequence: "1000",
+    recoveryTxHashHex: kit.tx_hash_sha256.toUpperCase(), networkPassphrase: TESTNET,
+  }), /64 lowercase/);
+  assert.throws(() => buildArmRecoveryTransaction({
+    ownerPublicKey: OWNER.publicKey(), currentSequence: "4294967295",
+    recoveryTxHashHex: kit.tx_hash_sha256, networkPassphrase: TESTNET,
+  }), /reserved/);
+
+  // exportRecoveryKit rejects plain Transaction without CAP-21 preconditions
+  const plainTx = new TransactionBuilder(new Account(OWNER.publicKey(), "1000"), {
+    fee: "500", networkPassphrase: TESTNET,
+  }).addOperation(Operation.bumpSequence({ bumpTo: "1002" })).setTimeout(30).build();
+  assert.throws(() => exportRecoveryKit({
+    recoveryTx: plainTx, networkPassphrase: TESTNET,
+    ownerPublicKey: OWNER.publicKey(), recoveryDestination: HEIR.publicKey(),
+  }), /CAP-21/);
+
+  // buildCancelRecoveryTransaction rejects tampered kit
+  assert.throws(() => buildCancelRecoveryTransaction({
+    kit: { ...kit, tx_hash_sha256: "0".repeat(64) }, currentSequence: "1001",
+  }), /Invalid Recovery Kit/);
 });

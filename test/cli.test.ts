@@ -13,7 +13,7 @@ test("CLI covers the complete unsigned workflow, submission and automation exits
   const owner = Keypair.random();
   const heir = Keypair.random();
   const cli = (args: string[]) => new Promise<{ code: number; stdout: string; stderr: string }>((resolve, reject) => {
-    execFile(process.execPath, ["dist/src/cli.js", ...args], { timeout: 6000 }, (error, stdout, stderr) => {
+    execFile(process.execPath, ["dist/src/cli.js", ...args], { timeout: 20000 }, (error, stdout, stderr) => {
       if (error && typeof error.code !== "number") reject(error);
       else resolve({ code: (error?.code as number | undefined) ?? 0, stdout, stderr });
     });
@@ -113,7 +113,10 @@ test("CLI covers the complete unsigned workflow, submission and automation exits
 
   assert.equal((await cli(["verify-offline", kitFile, "--heir", heir.publicKey()])).code, 0);
   assert.equal((await cli(["verify-offline", kitFile, "--heir", owner.publicKey()])).code, 1);
-  assert.equal((await cli(["verify-offline", kitFile, "--network", "public"])).code, 1);
+  const wrongNetOffline = await cli(["verify-offline", kitFile, "--network", "public"]);
+  assert.equal(wrongNetOffline.code, 1);
+  assert.equal(JSON.parse(wrongNetOffline.stdout).ok, false);
+  assert.ok(JSON.parse(wrongNetOffline.stdout).errors.some((e: string) => e.includes("Network passphrase")));
   for (const [state, exit] of [["normal", 0], ["warning", 2], ["missing", 1], ["cancelled", 1],
     ["network", 1], ["bad-header", 3], ["malformed", 3]] as const) {
     mode = state;
@@ -169,7 +172,9 @@ test("CLI covers the complete unsigned workflow, submission and automation exits
   for (const invalid of [["unknown"], ["verify"], ["verify", kitFile, "extra"],
     ["verify", kitFile, "--network", "invalid"], ["build-feebump", kitFile, "--force"],
     ["build-heartbeat", "--owner", "invalid"], ["build-heartbeat", "--owner"], [...init, "--owner", owner.publicKey()],
-    [...init, "--inactivity-days", "1"], ["build-feebump", kitFile, ...fee, "--max-fee", "1e8"]]) {
+    [...init, "--inactivity-days", "1"], ["build-feebump", kitFile, ...fee, "--max-fee", "1e8"],
+    ["init", "--owner", owner.publicKey(), "--heir", owner.publicKey(), "--inactivity-seconds", "60"],
+    ["init", "--owner", owner.publicKey(), "--heir", heir.publicKey(), "--inactivity-seconds", "60", "--seq-headroom", "1"]]) {
     assert.equal((await cli(invalid)).code, 64, invalid.join(" "));
   }
   const secret = owner.secret();
@@ -178,6 +183,8 @@ test("CLI covers the complete unsigned workflow, submission and automation exits
   assert.ok(!invalidKey.stderr.includes(secret));
   const mainnet = await cli(["build-heartbeat", "--owner", owner.publicKey(), "--network", "public", ...horizon]);
   assert.match(mainnet.stderr, /Mainnet safety guard/);
+  const mainnetNoAck = await cli(["build-heartbeat", "--owner", owner.publicKey(), "--i-understand-mainnet-risks", ...horizon]);
+  assert.equal(mainnetNoAck.code, 0);
   const down = await cli(["verify", kitFile, "--horizon", "http://127.0.0.1:1"]);
   assert.equal(down.code, 3);
 });

@@ -14,6 +14,7 @@ import {
   assertBuilderSequence,
   assertFee,
   assertNetworkPassphrase,
+  assertTimeoutSeconds,
   MAX_SEQUENCE,
   parseSequence,
 } from "./guards.js";
@@ -141,6 +142,8 @@ export function buildArmRecoveryTransaction(params: {
   if (!/^[0-9a-f]{64}$/.test(params.recoveryTxHashHex)) {
     throw new Error("recoveryTxHashHex must be 64 lowercase hexadecimal characters");
   }
+  const timeout = params.timeoutSeconds ?? 300;
+  assertTimeoutSeconds(timeout);
   const hashBuf = Buffer.from(params.recoveryTxHashHex, "hex");
 
   const accountView = new Account(params.ownerPublicKey, params.currentSequence);
@@ -153,7 +156,7 @@ export function buildArmRecoveryTransaction(params: {
         signer: { preAuthTx: hashBuf, weight },
       })
     )
-    .setTimeout(params.timeoutSeconds ?? 300)
+    .setTimeout(timeout)
     .build();
 }
 

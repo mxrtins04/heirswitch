@@ -1,22 +1,23 @@
 # Drips Stellar Wave readiness
 
-**CONDITIONALLY READY — NAMED BLOCKERS REMAIN**
+**READY WITH EXPLICIT BLOCKERS (PUSH, HOSTED CI, AND LIVE TESTNET RE-RUN ON FINAL SHA)**
 
-The flagship recovery flow has Testnet evidence. The repository is available for technical inspection. The maintainer confirmed Apache-2.0 for the whole project. The reviewer and licensing commits await authorized publication and hosted checks for that revision.
+See the full, gate-by-gate assessment in [`docs/DRIPS_FINAL_READINESS_REPORT.md`](DRIPS_FINAL_READINESS_REPORT.md) and claim-by-claim audit in [`docs/CLAIM_VERIFICATION_MATRIX.md`](CLAIM_VERIFICATION_MATRIX.md).
 
-## Published state
+## Published vs. local state
 
-The repository is `mxrtins04/heirswitch`. Its default branch is `main`. The verified published commit is `bcae2a138933c4d5e3894d39fde8b384a3c1ec61`. The hosted result below applies to that commit. The final local candidate can be identified with `git rev-parse HEAD`. [Public commit](https://github.com/mxrtins04/heirswitch/commit/bcae2a138933c4d5e3894d39fde8b384a3c1ec61)
+- **Repository:** `mxrtins04/heirswitch` (`main`)
+- **Latest pushed commit on `origin/main`:** `fc16f65c01a2d57c0363225e59b85866000c3301` (Apache-2.0 adoption)
+- **Last verified hosted CI commit:** `bcae2a138933c4d5e3894d39fde8b384a3c1ec61` ([Run 47009175809](https://github.com/mxrtins04/heirswitch/actions/runs/47009175809))
+- **Current local candidate:** `git rev-parse HEAD` (adds security/validation fixes, expanded 24-test offline suite, refreshed competitive analysis, contributor roadmap, and synchronized readiness/evidence reports; awaits maintainer push and hosted CI verification).
 
 | Evidence | Verified scope |
 | --- | --- |
-| Hosted CI | Push run 47009175809 succeeded. Node 22 and 24 both passed the lockfile install, typecheck, offline tests, dependency audit, and package check. The live `testnet` job was skipped because it runs only on a manual Testnet dispatch. [Run and jobs](https://github.com/mxrtins04/heirswitch/actions/runs/47009175809) |
-| Local Testnet | Completed on Protocol 30 from `736931cc3e49206dfad552d018cfbbd07c6f8f26`. The run covers arming, cancellation, sequence updates, a refused premature attempt, heir-paid recovery, former-owner rejection, and heir control. [Transaction table](TESTNET_EVIDENCE.md#hardened-sdk-and-cli-run) · [Retained responses](evidence/testnet-736931c.json) |
-| Wallet Testnet | Varial 5.53.1 and xBull 1.40.0 through Stellar Wallets Kit 2.8.0 signed the original arming envelopes, which Testnet accepted. These tests cover arming at those versions. [Wallet matrix](WALLET_MATRIX.md) |
-| Independent adoption | Unverified. The retained ledger and wallet checks demonstrate behavior. They provide no evidence of third-party deployment or demand. |
-| npm publication | Private manifest, with no package at the public npm registry name when checked. The package check inspects what an npm tarball would contain. |
-
-The local candidate changes documentation, first-party licensing metadata, and the package allowlist check. The implementation and dependency versions match the public CI revision. See the [offline and Testnet reproduction guide](REVIEWER_GUIDE.md).
+| Hosted CI | Push run `47009175809` succeeded at `bcae2a1` on Node 22 and 24 (`sdk-and-cli` passed; `testnet` skipped as manual dispatch). Hosted CI for the final local commit awaits maintainer push. |
+| Local Testnet | Completed on Protocol 30 from `736931cc3e49206dfad552d018cfbbd07c6f8f26`. Covers arming, cancellation, sequence updates, refused premature attempt, heir-paid recovery, former-owner rejection, and heir control. Re-running live Testnet on the final commit requires outbound network access (blocked in offline sandbox). [Transaction table](TESTNET_EVIDENCE.md#hardened-sdk-and-cli-run) · [Retained responses](evidence/testnet-736931c.json) |
+| Wallet Testnet | Varial 5.53.1 and xBull 1.40.0 through Stellar Wallets Kit 2.8.0 signed the original arming envelopes, which Testnet accepted. Covers arming at those versions only. [Wallet matrix](WALLET_MATRIX.md) |
+| Independent adoption | Unverified. No third-party deployment or external maintainer confirmation is claimed. |
+| npm publication | Private manifest (`"private": true`), source-distributed. `npm run check:package` verifies 25 allowlisted tarball files including `LICENSE`. |
 
 ## Licensing
 

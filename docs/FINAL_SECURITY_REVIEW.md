@@ -14,4 +14,15 @@ Scope covers the TypeScript SDK, CLI, Horizon adapter, dependency lock, CI and p
 | MEDIUM | Submission timeouts, races and included failure can leave ambiguous results. | The executor submits once and exposes the outer hash on uncertainty. The ledger determines outcomes. Source sequences and one-time signers limit repeated application. |
 | INFORMATIONAL | Package metadata suggests a license choice, but the repository lacks the corresponding license files. | The maintainer confirmed authority and project scope. The root Apache-2.0 license is required in the package tarball. [Licensing record](LICENSING.md) |
 
-The baseline issues above were remediated in the supported workflow. Three boundaries remain central to safe operation. Wallets must allow users to inspect and sign the intended arming envelope, trusted providers and clocks support snapshot freshness, and an independently confirmed heir address is required before arming. The project has no formal security certification. See [known limitations](KNOWN_LIMITATIONS.md), [threat model](THREAT_MODEL.md) and [test evidence](FINAL_TEST_EVIDENCE.md).
+The baseline issues above were remediated in the supported workflow.
+
+## 2026-12-08 follow-up audit findings and fixes
+
+| Severity | Finding | Disposition |
+| --- | --- | --- |
+| MEDIUM | `buildArmRecoveryTransaction`, `buildCancelRecoveryTransaction`, and `buildHeartbeatTransaction` accepted `timeoutSeconds: 0` (which `@stellar/stellar-sdk` encodes as `TIMEOUT_INFINITE`, producing non-expiring owner transactions) as well as negative or non-integer values. | Fixed in `src/guards.ts` (`assertTimeoutSeconds`), `src/kit.ts`, and `src/executor.ts`. Positive integer timeouts are now enforced across all three builders with regression tests in `test/kit.test.ts`. |
+| LOW | `STELLAR_SECRET_SEED_REGEX` used `\b`, missing a secret seed adjacent to underscore characters (e.g., `backup_S..._key`). | Fixed in `src/guards.ts` using base32 lookaround `(?<![A-Z2-7])S[A-Z2-7]{55}(?![A-Z2-7])` with regression test in `test/kit.test.ts`. |
+| LOW | `VerificationReport.evidence` declared `kit_network` and `horizon_network`, but `verifyRecoveryHealth` did not populate them, reducing diagnostic clarity on network mismatches. | Fixed in `src/verifier.ts` with regression assertions in `test/verifier.test.ts`. |
+| LOW | CLI `verify-offline --network` threw plain text instead of emitting structured JSON like `--owner`/`--heir`, and `init` deferred `owner === heir` and `--seq-headroom < 2` checks until after a Horizon request. | Fixed in `src/cli.ts` with regression tests in `test/cli.test.ts`. |
+
+Three boundaries remain central to safe operation. Wallets must allow users to inspect and sign the intended arming envelope, trusted providers and clocks support snapshot freshness, and an independently confirmed heir address is required before arming. The project has no formal or independent third-party security audit. See [known limitations](KNOWN_LIMITATIONS.md), [threat model](THREAT_MODEL.md), and [test evidence](FINAL_TEST_EVIDENCE.md).

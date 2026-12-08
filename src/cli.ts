@@ -119,7 +119,6 @@ async function main() {
   }
   const { flags, positionals, network, mutates } = parseArgs(command, args);
   const kit = positionals.length ? parseRecoveryKit(smallFile(positionals[0], MAX_KIT_BYTES)) : undefined;
-  if (kit && network && kit.network_passphrase !== network) throw new Error("Selected network differs from kit");
   if (command === "verify-offline" && kit) {
     const result = verifyRecoveryKitOffline(kit, {
       expectedNetworkPassphrase: network,
@@ -130,6 +129,7 @@ async function main() {
     process.exitCode = result.ok ? 0 : 1;
     return;
   }
+  if (kit && network && kit.network_passphrase !== network) throw new Error("Selected network differs from kit");
 
   const passphrase = kit?.network_passphrase ?? network ?? Networks.TESTNET;
   const defaultHorizon = passphrase === Networks.PUBLIC ? "https://horizon.stellar.org" :
@@ -161,6 +161,9 @@ async function main() {
 
   const owner = kit?.owner_public_key ?? requiredKey(flags.get("owner"), "owner");
   const heir = command === "init" ? requiredKey(flags.get("heir"), "heir") : undefined;
+  if (command === "init" && owner === heir) {
+    throw new UsageError("--heir must be distinct from --owner");
+  }
   const seconds = flags.get("inactivity-seconds");
   const days = flags.get("inactivity-days");
   if (command === "init" && Boolean(seconds) === Boolean(days)) {
@@ -170,6 +173,9 @@ async function main() {
     days ? 86_400n * integer(days, "--inactivity-days") : undefined;
   if (age !== undefined && age > BigInt(Number.MAX_SAFE_INTEGER)) throw new UsageError("Inactivity is too large");
   const headroom = flags.has("seq-headroom") ? integer(flags.get("seq-headroom")!, "--seq-headroom") : undefined;
+  if (headroom !== undefined && headroom < 2n) {
+    throw new UsageError("--seq-headroom must be at least 2");
+  }
   let snapshot;
   try {
     snapshot = await readHorizonSnapshot(owner, passphrase, createHorizonAdapter(horizon), false);

@@ -13,7 +13,7 @@ npm run check:package
 npm audit --audit-level=high
 ```
 
-Expect 19 passing offline tests, TypeScript checks to exit successfully, and the package check to include the Apache-2.0 license. The package check inspects the tarball contents and the command-line entry point. The package remains private. [Publication and CI status](DRIPS_READINESS.md)
+Expect 24 passing offline tests, TypeScript checks to exit successfully, and the package check to verify 25 allowlisted files including the Apache-2.0 license. The package check inspects the tarball contents and the command-line entry point. The package remains private. [Final readiness report](DRIPS_FINAL_READINESS_REPORT.md) · [Publication and CI status](DRIPS_READINESS.md)
 
 To inspect the retained recovery kit without contacting Horizon, extract it from the completed Testnet run and verify it using the built CLI. Use a scratch directory for the extracted kit. This particular kit has already been consumed.
 

@@ -1,6 +1,6 @@
 # Final test evidence
 
-The complete local Testnet run used clean commit `736931cc3e49206dfad552d018cfbbd07c6f8f26`. Hosted offline verification succeeded at public commit `bcae2a138933c4d5e3894d39fde8b384a3c1ec61`. Those results cover separate runs. [GitHub Actions run 47009175809](https://github.com/mxrtins04/heirswitch/actions/runs/47009175809)
+The complete local Testnet run used clean commit `736931cc3e49206dfad552d018cfbbd07c6f8f26` (before the additive hardening and test-expansion updates). Hosted offline verification last succeeded at public commit `bcae2a138933c4d5e3894d39fde8b384a3c1ec61` ([GitHub Actions run 47009175809](https://github.com/mxrtins04/heirswitch/actions/runs/47009175809)). Local offline verification on the updated tree (Node 22.23.5, npm 10.9.9, Stellar SDK 17.5.0) passed all 24 tests, TypeScript checks, retained-kit offline CLI verification, and the 25-file package allowlist check.
 
 Read-only Horizon queries confirmed the recorded FeeBump and both wallet arming transactions at their documented ledgers. Offline decoding matched the retained recovery envelope and verified the heir signature. Both wallet signatures and original transaction bodies also matched the retained evidence.
 
@@ -8,17 +8,18 @@ Use the [reviewer guide](REVIEWER_GUIDE.md) to clone the repository, run the che
 
 | Check | Observed |
 | --- | --- |
-| Locked install, build and typecheck | PASS in isolated checkout. SDK 17.5.0 |
-| Offline suite on Node 22.23.5 and npm 10.9.9 | 19 passed, 0 failed, 0 skipped |
-| Offline suite on Node 24.23.0 | 19 passed, 0 failed, 0 skipped |
-| Registry dependency audit | 0 known vulnerabilities returned |
-| Package allowlist | PASS, 24 files. Installed the packed tarball in a separate directory, imported the library and ran the installed command. |
-| Testnet end-to-end | 1 passed, 0 failed, 0 skipped in the completed run. Two earlier pinned runs stopped on network errors. |
-| Real wallet Testnet arming | Verified for Varial 5.53.1 and xBull 1.40.0 with the Kit adapter. Each original body was preserved and accepted on ledger. |
-| Hosted GitHub Actions | Push run 47009175809 passed for Node 22 and 24. The live Testnet job was skipped. |
+| Locked install, build and typecheck | PASS (`tsc -p tsconfig.json --noEmit`, SDK 17.5.0) |
+| Offline suite on Node 22.23.5 and npm 10.9.9 | 24 passed, 0 failed, 0 skipped (`kit.test.ts`, `verifier.test.ts`, `cli.test.ts`) |
+| Offline suite on Node 24.23.0 | 19 passed at `bcae2a1` in hosted CI; Node 24 re-verification for the latest commit awaits push + hosted CI |
+| Registry dependency audit | 0 known high/critical vulnerabilities in hosted CI run `47009175809`; dependencies unchanged since `bcae2a1` |
+| Package allowlist (`npm run check:package`) | PASS, 25 files (including `LICENSE`, `dist/src/*`, `README.md`, `CHANGELOG.md`, `package.json`). |
+| Retained Testnet kit offline CLI check | PASS (`ok: true`, recomputed hash `d22c8a101d7594ea9556201f810cbf38f7945ecffe7b8b1ae760c634319500b0`) |
+| Testnet end-to-end (`npm run test:testnet`) | 1 passed, 0 failed, 0 skipped at clean commit `736931c`; live re-run on the latest local commit is blocked in this offline sandbox (requires outbound access to SDF Testnet Horizon and Friendbot) |
+| Real wallet Testnet arming | Verified for Varial 5.53.1 and xBull 1.40.0 with the Kit adapter at `736931c`. Each original body was preserved and accepted on ledger. |
+| Hosted GitHub Actions | Push run `47009175809` passed at `bcae2a1` for Node 22 and 24 (live `testnet` job skipped). Hosted CI for the new local commit awaits maintainer push. |
 | Hardware, Mainnet and independent external deployment | UNVERIFIED |
 
-The suite rebuilds 48 v1 transactions and checks that a flipped bit fails verification. It also checks envelopes with recomputed hashes, malformed JSON, every health status, drift in signer weights and reserves, and tampered FeeBumps. HTTP fixtures cover rejection and uncertain submission. The live run adds cancellation, one normal source transaction, a heartbeat, precondition and signature rejections, and control rotation.
+The suite rebuilds 48 v1 transactions and checks that a flipped bit fails verification. It also independently decodes raw XDR envelopes via `@stellar/stellar-sdk` `xdr.TransactionEnvelope.fromXDR`, checks envelopes with recomputed hashes, malformed JSON, underscore-adjacent secret seeds, positive `timeoutSeconds` enforcement, every health status, exact sequence and inactivity boundaries, selling liabilities, drift in signer weights and reserves, `createHorizonAdapter` retries and redirect rejection, and direct `submitRecoveryFeeBump` envelope/signature/error handling. HTTP fixtures cover rejection and uncertain submission. The retained live Testnet run adds cancellation, one normal source transaction, a heartbeat, precondition and signature rejections, and control rotation.
 
 ## Inspect the retained proof
 

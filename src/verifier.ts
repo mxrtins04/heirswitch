@@ -167,7 +167,9 @@ export async function readHorizonSnapshot(
   if (!root || typeof root.network_passphrase !== "string" || !root.network_passphrase.trim()) {
     throw new Error("Missing Horizon network");
   }
-  if (root.network_passphrase !== network) return { kind: "wrong-network" as const };
+  if (root.network_passphrase !== network) {
+    return { kind: "wrong-network" as const, horizonNetwork: root.network_passphrase };
+  }
   const account = await client.fetchAccount(address);
   if (!uint(root.core_latest_ledger) || !uint(root.ingest_latest_ledger) ||
       !uint(account.ledger) || !account.ledger ||
@@ -185,9 +187,9 @@ export async function readHorizonSnapshot(
       !uint(ledger.base_fee_in_stroops) || !ledger.base_fee_in_stroops) {
     throw new Error("Stale, inconsistent, or unsupported Horizon ledger");
   }
-  if (account.exists === false) return { kind: "missing-account" as const, ledger };
+  if (account.exists === false) return { kind: "missing-account" as const, horizonNetwork: root.network_passphrase, ledger };
   if (account.exists !== true) throw new Error("Missing account observation");
-  return { kind: "account" as const, ledger, account, ...validateAccount(account, address, ledger, requireSequenceTime) };
+  return { kind: "account" as const, horizonNetwork: root.network_passphrase, ledger, account, ...validateAccount(account, address, ledger, requireSequenceTime) };
 }
 
 export function healthStatusExitCode(status: OverallHealthStatus): number {
@@ -230,6 +232,7 @@ export async function verifyRecoveryHealth(
   const minimum = BigInt(plan.min_account_sequence);
   const expected = { ...plan.expected_thresholds };
   evidence.owner_public_key = owner;
+  evidence.kit_network = network;
   check("kit_offline_integrity", "PASS", "Verified canonical recovery transaction and signer identity");
   let snapshot;
   try {
@@ -243,6 +246,7 @@ export async function verifyRecoveryHealth(
     });
     return finish("UNKNOWN", "Retry with a synchronized trusted Horizon endpoint.");
   }
+  evidence.horizon_network = snapshot.horizonNetwork;
   if (snapshot.kind === "wrong-network") {
     check("network_match", "FAIL", "Horizon network differs from the kit");
     return finish("RECOVERY_BLOCKED", "Use the Horizon endpoint for the kit network.");
