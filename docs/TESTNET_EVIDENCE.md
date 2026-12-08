@@ -60,3 +60,26 @@ The preflight stopped premature SDK construction. A separately constructed, lowe
 [Sanitized Testnet responses and verification reports](evidence/testnet-736931c.json) include the exact kit, network and runtime details, ledger observations, transaction records with result XDR, and the original response bodies for protocol rejections. SHA-256 is `0ebe9bca10c18b5032a83501d94d9ff78a458f20404c3ce5f0acf7ee7d9c01a8`.
 
 The earlier exact-SHA attempts stopped on provider connectivity. At `6d206a2`, arming, cancellation and ordinary activity were confirmed and the bad heartbeat was rejected before an account fetch failed. The first `736931c` attempt stopped during Friendbot funding. The complete run of `736931c` used the same code in a clean checkout and succeeded after rerunning with network access outside the execution sandbox. Repeat runs still depend on SDF endpoint availability.
+
+## 2026-12-08 clean-SHA run (`9f1c3b8`)
+
+A fresh end-to-end live Testnet run executed on clean commit `9f1c3b807db9bcb41c429252bad861b85152a7be` (`tracked_source_dirty: false`), Node.js `v22.23.5`, Stellar SDK `17.5.0`, Protocol `30`, Core `30.0.0`, and Horizon `30.0.1` against SDF Testnet (`https://horizon-testnet.stellar.org`).
+
+- **Owner (`G...`):** `GBEX7KZDHTCM5MMQNNNYHULQWHL6PR3JY7NDQB5EQHA566FBUKFJLBJZ`
+- **Heir (`G...`):** `GB5YRDXJI6QM5FU5TWTVHULL54LIFHS7AWKN6PQF4D5HYRQ3JGXCGBIU`
+- **Armed `PreAuthTx`:** `TDJIETK3J2QWIX3B4KN5GLN7PTLG67C42K5HRSHOBY3B4GFKWPCFER32`
+- **Inner recovery hash:** `d2824d5b4ea1645f61e29bd32dbf7cd66f7c5cd2ba78c8ee0e361e18aab3c452`
+
+| Step | Ledger | Transaction or result |
+| --- | ---: | --- |
+| Revoke provisional arming | 6142164 | [bf577b5c…](https://stellar.expert/explorer/testnet/tx/bf577b5c008a267e4729b5d644f1b63c63621777b65bcdfba3ae2ef76cf6467f) |
+| Arm exported kit | 6142166 | [b7bc7d89…](https://stellar.expert/explorer/testnet/tx/b7bc7d8922028b80f1c18e0428e3fe76f05ca59bdecfd131cb25d94778d58d8d) |
+| Ordinary owner `ManageData` | 6142170 | [297a4d1d…](https://stellar.expert/explorer/testnet/tx/297a4d1d5c48aa4e16dd1183cd6cda1c7d03b66f55b8b7b68c0bd6096d18539c) |
+| Unauthorized heartbeat | Rejected before inclusion | `tx_bad_auth`, owner sequence and `sequence_time` unchanged |
+| Owner heartbeat (`BumpSequence`) | 6142174 | [fcd103fb…](https://stellar.expert/explorer/testnet/tx/fcd103fb0f72ed35e870f0e8f738fc90fc85dc5a838dcce1cd5ea8df09685349) |
+| Premature FeeBump | Rejected before inclusion | `tx_fee_bump_inner_failed` / `tx_bad_minseq_age_or_gap`, signer and sequence preserved |
+| Heir CAP-15 FeeBump recovery | 6142187 | [f9d710f8…](https://stellar.expert/explorer/testnet/tx/f9d710f84d981395b35570f3269497d97b2bbb12119ba8dc236599ecdc5c213e), owner balance unchanged at `9999.9999500 XLM` |
+| Former owner signs `ManageData` | Rejected before inclusion | `tx_bad_auth`, recovered signers and sequence unchanged |
+| Heir signs `ManageData` | 6142190 | [539e8600…](https://stellar.expert/explorer/testnet/tx/539e86003c7fcef58a123e5aed2394b170622974e091214bde65756e4baef99f) |
+
+[Sanitized Testnet responses and verification reports (`9f1c3b8`)](evidence/testnet-9f1c3b8.json) — SHA-256: `7d435ed921c47b9a66f46e5c397646aeb126cd72e81bc7da97ef29f2ee1130ea`.

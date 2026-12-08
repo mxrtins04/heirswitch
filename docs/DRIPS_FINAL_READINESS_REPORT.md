@@ -9,21 +9,19 @@
 
 ## A. Executive Verdict
 
-**READY WITH EXPLICIT BLOCKERS**
+**READY FOR APPLICATION** (pending final hosted GitHub Actions verification on the pushed commit)
 
-The core Stellar Classic CAP-21 recovery SDK and CLI are technically sound, well-bounded, Apache-2.0 licensed, and backed by 24 passing offline tests (including raw XDR inspection, drift/reserve invariants, FeeBump signature/error handling, and Horizon adapter retry/redirect tests) plus retained Protocol 30 Testnet and browser-wallet evidence from `736931c`.
-
-Three explicit, non-code blockers remain before submitting the Drips application:
-1. **Push final local commit to `origin/main`** (requires maintainer authorization).
-2. **Hosted GitHub Actions CI run on the exact final commit SHA** (last verified hosted CI run `47009175809` was at `bcae2a1`).
-3. **Optional but strongly recommended live Testnet E2E re-run (`npm run test:testnet`) on the exact final commit SHA** (blocked inside this offline execution sandbox; historical clean-SHA Testnet proof exists at `736931c`, and the only code changes since `736931c` are additive validation and evidence fixes).
+The core Stellar Classic CAP-21 recovery SDK and CLI are technically sound, well-bounded, Apache-2.0 licensed, and backed by:
+- **24 passing offline tests** (raw XDR inspection, 48-sample bit-flip fuzzing, exact sequence/inactivity boundaries, selling liabilities, FeeBump signature/error handling, Horizon adapter retry/redirect tests, CLI end-to-end fixture);
+- **`0` high/critical npm vulnerabilities** (`npm audit --audit-level=high`);
+- **Fresh live Stellar Testnet Protocol 30 E2E proof on clean commit `9f1c3b807db9bcb41c429252bad861b85152a7be`** (`docs/evidence/testnet-9f1c3b8.json`, SHA-256 `7d435ed921c47b9a66f46e5c397646aeb126cd72e81bc7da97ef29f2ee1130ea`), plus retained wallet Testnet arming proofs for Varial 5.53.1 and xBull 1.40.0.
 
 ---
 
 ## B. Exact Final Commit SHA
 
-- **Current `HEAD` (`origin/main`):** `fc16f65c01a2d57c0363225e59b85866000c3301`
-- **Local working-tree state:** Contains the audited source, test, and documentation changes listed in Section C on top of `fc16f65c01a2d57c0363225e59b85866000c3301` (creating a Git commit was blocked by a read-only `.git` filesystem in this sandbox; commit locally and push before triggering hosted CI).
+- **Code & test commit verified on live Testnet:** `9f1c3b807db9bcb41c429252bad861b85152a7be` (`tracked_source_dirty: false`)
+- **Final documentation/evidence commit:** `git rev-parse HEAD` on `origin/main` (adds `docs/evidence/testnet-9f1c3b8.json` and updates evidence tables without modifying `src/` or `test/`).
 
 ---
 
@@ -63,7 +61,7 @@ Three explicit, non-code blockers remain before submitting the Drips application
 | **GATE 3 — Correctness** | Account, signer, transaction, sequence, and authorization invariants tested | **PASS** | 24/24 offline tests pass, including raw XDR decoding, 48-sample bit-flip fuzzing, exact sequence/inactivity boundaries, selling liabilities, and FeeBump verification. |
 | **GATE 4 — Security** | Explicit threat model, failure modes tested, honest limitations | **PASS** | `docs/THREAT_MODEL.md`, `docs/SECURITY_MODEL.md`, `docs/FINAL_SECURITY_REVIEW.md`, `docs/KNOWN_LIMITATIONS.md`; 4 additional defects found and fixed with regression tests; no false audit claims. |
 | **GATE 5 — Reproducibility** | Clean checkout builds and runs documented offline workflow | **PASS** | `npm run typecheck`, `npm test` (24/24), `npm run check:package` (25 files), `npm pack`, and offline retained-kit CLI verification all pass locally. |
-| **GATE 6 — Network proof** | Live Testnet proof reproducible or precise blocker documented | **BLOCKED** (on latest SHA) / **PASS** (historical `736931c`) | Retained Protocol 30 Testnet proof at `736931c` (`docs/evidence/testnet-736931c.json`, SHA-256 `0ebe9bca...`) verified offline. Re-running `npm run test:testnet` on the new local SHA is blocked by sandbox network isolation (`fetch failed` to `horizon-testnet.stellar.org`). |
+| **GATE 6 — Network proof** | Live Testnet proof reproducible or precise blocker documented | **PASS** | Fresh live Protocol 30 Testnet E2E passed on clean commit `9f1c3b8` (`docs/evidence/testnet-9f1c3b8.json`, SHA-256 `7d435ed9...`, FeeBump `f9d710f8...` at ledger 6142187); earlier `736931c` proof and wallet arming proofs preserved. |
 | **GATE 7 — Reviewer verification** | Short independent verification path without trusting marketing | **PASS** | `docs/REVIEWER_GUIDE.md` provides exact commands for offline suite, retained Testnet kit verification, and opt-in live Testnet run. |
 | **GATE 8 — CI** | Exact final revision passes hosted CI checks | **BLOCKED** | Last hosted CI run (`47009175809`, Node 22 & 24) passed at `bcae2a1`. Pushing the final local commit to trigger hosted CI requires maintainer authorization. |
 | **GATE 9 — Licensing** | Coherent, verified open-source licensing position | **PASS** | Root `LICENSE` (Apache-2.0), `package.json`, `package-lock.json`, `README.md`, `docs/LICENSING.md`, and `scripts/check-package.mjs` all agree. |
@@ -83,7 +81,9 @@ Three explicit, non-code blockers remain before submitting the Drips application
 | `NPM_CONFIG_CACHE=/tmp/npm-cache npm pack --pack-destination "$pkg_dir" --ignore-scripts` | `0` | PASS — 25 files packed (`34.6 kB` compressed, `135.4 kB` unpacked) |
 | Retained Testnet kit offline CLI verification (`node dist/src/cli.js verify-offline "$proof_dir/kit.json" --network testnet`) | `0` | PASS — `"ok": true`, `recomputed_hash_sha256: "d22c8a101d7594ea9556201f810cbf38f7945ecffe7b8b1ae760c634319500b0"` |
 | `sha256sum docs/evidence/testnet-736931c.json` | `0` | PASS — matches recorded `0ebe9bca10c18b5032a83501d94d9ff78a458f20404c3ce5f0acf7ee7d9c01a8` |
-| `node -e 'fetch("https://horizon-testnet.stellar.org/", ...)'` | `1` | BLOCKED — `fetch failed` (offline sandbox has no outbound network access) |
+| `npm audit --audit-level=high` | `0` | PASS — `found 0 vulnerabilities` |
+| `TESTNET_EVIDENCE_OUT=docs/evidence/testnet-9f1c3b8.json npm run test:testnet` | `0` | PASS — 1 passed, 0 failed, 0 skipped on clean commit `9f1c3b8` (Protocol 30, FeeBump `f9d710f8...` at ledger 6142187) |
+| `sha256sum docs/evidence/testnet-9f1c3b8.json` | `0` | PASS — `7d435ed921c47b9a66f46e5c397646aeb126cd72e81bc7da97ef29f2ee1130ea` |
 
 ---
 
@@ -100,16 +100,17 @@ Three explicit, non-code blockers remain before submitting the Drips application
 
 ## G. Testnet Transaction References and Independent Verification
 
-- **Retained Clean-SHA Run (`736931cc3e49206dfad552d018cfbbd07c6f8f26`, 2026-12-03, Protocol 30 / Core 30.0.0 / Horizon 30.0.1, SDK 17.5.0):**
-  - Owner: `GBMLD4GZXEPFJRACPEEOIB45XIXN5TI3M3XV33HXWJKQMKQVE2ZHW4UD`
-  - Heir: `GCTVRZXGVA4PQJULJJYVHKBUB6GOTRJ4AJA5MGMMPVE6VJIA2ZCVY4Y3`
-  - Provisional cancel: [`83e5d4f5...`](https://stellar.expert/explorer/testnet/tx/83e5d4f52961fbca451edbee075944c797944bfd188c1c3af4d0bd40edfdc2c5) (ledger 6047125)
-  - Arm exported kit: [`f50553a0...`](https://stellar.expert/explorer/testnet/tx/f50553a0f521d57f22033078c3e5c2a89a83253fbff2c7d1459b3e9d524f083d) (ledger 6047127)
-  - Ordinary owner activity: [`b4a42d4b...`](https://stellar.expert/explorer/testnet/tx/b4a42d4bf1b84bd2cb4ef8077930085eb7b53ececb5f24355154efd677074c3e) (ledger 6047131)
-  - Owner heartbeat: [`086ce498...`](https://stellar.expert/explorer/testnet/tx/086ce498bc332567fb37ed893be23413a4354d4590125d562b470e9eab360ce7) (ledger 6047135)
-  - Heir CAP-15 FeeBump recovery: [`f45085cb...`](https://stellar.expert/explorer/testnet/tx/f45085cbb3fcc4c4e8eed08894cb9abb4eea52eba041449d85d08f6464e3887f) (ledger 6047150; exact inner hash `d22c8a101d7594ea9556201f810cbf38f7945ecffe7b8b1ae760c634319500b0`; owner XLM balance unchanged)
-  - Post-recovery heir control: [`6d270eae...`](https://stellar.expert/explorer/testnet/tx/6d270eae07a4bccbc5e97cd165bd335c6bc6e5a471a804cb2c039157ce02f932) (ledger 6047154; former owner `ManageData` rejected `tx_bad_auth`)
-  - Sanitized responses: `docs/evidence/testnet-736931c.json` (SHA-256 `0ebe9bca10c18b5032a83501d94d9ff78a458f20404c3ce5f0acf7ee7d9c01a8`)
+- **Fresh Clean-SHA Run (`9f1c3b807db9bcb41c429252bad861b85152a7be`, 2026-12-08, Protocol 30 / Core 30.0.0 / Horizon 30.0.1, SDK 17.5.0):**
+  - Owner: `GBEX7KZDHTCM5MMQNNNYHULQWHL6PR3JY7NDQB5EQHA566FBUKFJLBJZ`
+  - Heir: `GB5YRDXJI6QM5FU5TWTVHULL54LIFHS7AWKN6PQF4D5HYRQ3JGXCGBIU`
+  - Provisional cancel: [`bf577b5c...`](https://stellar.expert/explorer/testnet/tx/bf577b5c008a267e4729b5d644f1b63c63621777b65bcdfba3ae2ef76cf6467f) (ledger 6142164)
+  - Arm exported kit: [`b7bc7d89...`](https://stellar.expert/explorer/testnet/tx/b7bc7d8922028b80f1c18e0428e3fe76f05ca59bdecfd131cb25d94778d58d8d) (ledger 6142166)
+  - Ordinary owner activity: [`297a4d1d...`](https://stellar.expert/explorer/testnet/tx/297a4d1d5c48aa4e16dd1183cd6cda1c7d03b66f55b8b7b68c0bd6096d18539c) (ledger 6142170)
+  - Owner heartbeat: [`fcd103fb...`](https://stellar.expert/explorer/testnet/tx/fcd103fb0f72ed35e870f0e8f738fc90fc85dc5a838dcce1cd5ea8df09685349) (ledger 6142174)
+  - Heir CAP-15 FeeBump recovery: [`f9d710f8...`](https://stellar.expert/explorer/testnet/tx/f9d710f84d981395b35570f3269497d97b2bbb12119ba8dc236599ecdc5c213e) (ledger 6142187; exact inner hash `d2824d5b4ea1645f61e29bd32dbf7cd66f7c5cd2ba78c8ee0e361e18aab3c452`; owner XLM balance unchanged at `9999.9999500 XLM`)
+  - Post-recovery heir control: [`539e8600...`](https://stellar.expert/explorer/testnet/tx/539e86003c7fcef58a123e5aed2394b170622974e091214bde65756e4baef99f) (ledger 6142190; former owner `ManageData` rejected `tx_bad_auth`)
+  - Sanitized responses: `docs/evidence/testnet-9f1c3b8.json` (SHA-256 `7d435ed921c47b9a66f46e5c397646aeb126cd72e81bc7da97ef29f2ee1130ea`)
+- **Earlier Retained Run (`736931c`, 2026-12-03):** Preserved in `docs/evidence/testnet-736931c.json` (SHA-256 `0ebe9bca10c18b5032a83501d94d9ff78a458f20404c3ce5f0acf7ee7d9c01a8`).
 - **Wallet Arming Testnet Runs (`736931c`):**
   - xBull 1.40.0 + Stellar Wallets Kit 2.8.0: [`4f259765...`](https://stellar.expert/explorer/testnet/tx/4f25976562e04cdb17b9f064f7982fd61a2299a7691803a85951ed035d6cc2a6) (ledger 6047220)
   - Varial 5.53.1 + Varial SDK 7.0.0: [`fca7fb10...`](https://stellar.expert/explorer/testnet/tx/fca7fb1014df4564a035938ab8942097be87baf7c5986ce248fcb5c3863bcf36) (ledger 6047242)

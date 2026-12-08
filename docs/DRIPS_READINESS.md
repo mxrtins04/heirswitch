@@ -1,6 +1,6 @@
 # Drips Stellar Wave readiness
 
-**READY WITH EXPLICIT BLOCKERS (PUSH, HOSTED CI, AND LIVE TESTNET RE-RUN ON FINAL SHA)**
+**READY FOR APPLICATION** (live Testnet proof completed on clean commit `9f1c3b8`, `npm audit` returned 0 vulnerabilities, and all 24 offline tests + 25-file package check pass; pushing to `origin/main` triggers hosted CI on the exact final SHA).
 
 See the full, gate-by-gate assessment in [`docs/DRIPS_FINAL_READINESS_REPORT.md`](DRIPS_FINAL_READINESS_REPORT.md) and claim-by-claim audit in [`docs/CLAIM_VERIFICATION_MATRIX.md`](CLAIM_VERIFICATION_MATRIX.md).
 
