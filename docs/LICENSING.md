@@ -14,7 +14,7 @@ The commit records name `mxr` as the author and committer of the license declara
 
 | Git identity | Contributions visible in history |
 | --- | --- |
-| `mxr` | 33 commits on local `main`. The archive includes vault implementation and test work plus web changes. This identity also appears on all 13 post-archive commits for the toolkit. |
+| `mxr` | Primary maintainer on `main`. The archive includes vault implementation and test work plus web changes; this identity also authors all post-archive commits for the Classic recovery toolkit. |
 | `Ini` | Five archived web commits. They introduced the Freighter adapter and work on the heartbeat and heir-claim interface, route layout and dashboard (`d75dcfe`, `dae70ac`). |
 | `oyin` | Eight archived commits for contract tests, build automation and documentation (`a8b2ee4`, `a07b873`). Git still attributes the opening seven lines of today's `.github/workflows/ci.yml` to `a07b873`. Include that carryover when confirming the scope of the current tree. |
 

@@ -20,3 +20,29 @@ Horizon is a trust dependency. The verifier checks network identity, account res
 CAP-15 lets the heir pay by signing an outer envelope that preserves the exact unsigned inner transaction. The executor checks enough fee-source balance for the bid and validates the heir signature before posting. Surge pricing can change. Stellar itself permits other fee payers and direct submission by a holder of the kit once eligible. Exact destination binding makes disclosure a timing risk. Store kits as confidential records. [CAP-15](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0015.md).
 
 Owner cancellation takes effect after confirmation. Recovery and cancellation race at the ledger. Review the matching PreAuthTx and separate recovery destination before authorizing arming. The kit conveys no evidence of death, incapacity or legal beneficiary status.
+
+## Single-master-key limitation and lifecycle trust boundaries
+
+HeirSwitch does **not** provide general account recovery, social recovery, or protection against every key-loss scenario. Its security boundaries across key-loss and drift events are explicit:
+
+| Scenario | Actual behavior & boundary |
+| --- | --- |
+| **Owner loses master key *before* arming** | Unrecoverable by HeirSwitch. Arming requires a valid owner signature on `SetOptions(PreAuthTx)`. |
+| **Owner loses their copy of the kit *after* arming** | Owner can still inspect on-chain signers and revoke the armed `PreAuthTx` hash via `SetOptions(preAuthTx, weight: 0)`, then arm a fresh kit. |
+| **Owner wants to cancel or alter recovery after arming** | Supported. Owner submits `build-cancel` (removes `PreAuthTx`), `build-heartbeat` / normal source tx (resets `sequence_time`), or cancels and re-arms a new kit. Cancellation races with an already-eligible recovery at ledger inclusion. |
+| **Heir loses the recovery kit (`unsigned_recovery_tx_xdr`)** | The armed `PreAuthTx` becomes permanently unexecutable because the ledger stores only its SHA-256 hash, not the transaction body. Owner must cancel and re-arm a new kit. |
+| **Attacker obtains an exposed recovery kit** | Attacker **cannot** change the recovery destination (committed in the transaction hash) or execute early (validators enforce `minAccountSequenceAge`). However, the kit leaks owner/heir public keys and timing, and **once inactivity elapses**, any holder of the kit can submit the inner transaction (or wrap it in a FeeBump) to trigger rotation to the fixed heir without the heir's consent. |
+| **Account configuration changes after arming** | Raising `low_threshold` or `high_threshold` above the `PreAuthTx` weight, exhausting `target_sequence_number`, adding extra signers, dropping below required reserve (including sponsored-signer replacement), or removing `PreAuthTx` disables recovery. `verify` detects these drift conditions as `RECOVERY_BLOCKED`. |
+
+## Authorization matrix by lifecycle stage
+
+| Lifecycle transaction | Sequence-bearing source | Fee payer | Required authorization |
+| --- | --- | --- | --- |
+| **Arm recovery** (`SetOptions` add `PreAuthTx`) | Owner | Owner | Owner master key (high threshold) |
+| **Normal owner activity** (e.g., payment, `ManageData`) | Owner | Owner | Owner master key (med threshold) |
+| **Owner heartbeat** (`BumpSequence`) | Owner | Owner | Owner master key (low threshold) |
+| **Owner cancellation** (`SetOptions` remove `PreAuthTx`) | Owner | Owner | Owner master key (high threshold) |
+| **Recovery inner tx** (`SetOptions` master=0, add heir, set thresholds) | Owner | Wrapped by FeeBump | Armed `PreAuthTx` hash only (0 Ed25519 signatures) + CAP-21 `minSeqNum` & `minSeqAge` |
+| **Recovery outer tx** (CAP-15 `FeeBumpTransaction`) | Owner (inner) | Heir | Heir master key (heir low threshold) |
+| **Post-recovery former owner tx** | Owner | Owner | **Rejected (`tx_bad_auth`)** — master weight is `0` |
+| **Post-recovery heir tx** | Owner | Owner (or heir FeeBump) | Heir Ed25519 signer (weight equals all thresholds) |

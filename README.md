@@ -1,12 +1,15 @@
-# Stellar PreAuth Recovery
+# HeirSwitch — Stellar PreAuth Recovery
+
+**HeirSwitch is built around Stellar Classic account and transaction capabilities. It is not a Soroban smart-contract recovery vault.**
 
 A non-custodial Stellar Classic account recovery toolkit (TypeScript SDK and CLI) that lets an existing master-key-only Stellar `G...` account establish a pre-authorized recovery path and transfer account control after defined ledger inactivity conditions are satisfied. Assets, balances, and trustlines remain in the original account.
 
 ## Who it is for and what it solves
 
 - **Target users:** Developers and operators managing existing Stellar Classic (`G...`) accounts who want a non-custodial inactivity recovery path without locking funds in a smart-contract vault or relying on hosted SEP-30 recovery servers.
-- **Why Stellar primitives matter:** Stellar validators natively enforce CAP-21 transaction preconditions (`minAccountSequence`, `minAccountSequenceAge`), one-time `PreAuthTx` signers, and CAP-15 `FeeBumpTransaction` fee sponsorship. No Soroban smart contract is deployed, and the toolkit holds no private keys.
-- **What it adds beyond raw CAP-21:** Canonical, tamper-evident Recovery Kits (`b1-recovery-kit/v1`) with full envelope reconstruction; conservative read-only drift and reserve verification (`HEALTHY` / `WARNING` / `RECOVERY_BLOCKED` / `UNKNOWN`); and preflight-gated, heir-funded CAP-15 FeeBump construction and single-shot submission with outer-hash reconciliation.
+- **Why Stellar Classic primitives are appropriate:** Stellar validators natively enforce CAP-21 transaction preconditions (`minAccountSequence`, `minAccountSequenceAge`), one-time `PreAuthTx` signers, and CAP-15 `FeeBumpTransaction` fee sponsorship directly on existing `G...` accounts. Keeping recovery at the Classic account layer avoids asset migration, escrow lockup, and Soroban TTL/storage archival risk. No Soroban smart contract is deployed, and the toolkit holds no private keys.
+- **How it differs from SEP-30:** [SEP-30](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0030.md) uses hosted, identity-verifying recovery signer servers (e.g., email/SMS/OAuth) to co-sign signer updates when a user loses a device. HeirSwitch does **not** verify identity, run recovery servers, or replace SEP-30—it provides deterministic, time-delayed key rotation to a pre-designated recovery key enforced solely by Stellar validators.
+- **What it adds beyond raw CAP-21:** Canonical, tamper-evident Recovery Kits (`b1-recovery-kit/v1`) with full envelope reconstruction; conservative read-only drift, reserve, and sponsorship verification (`HEALTHY` / `WARNING` / `RECOVERY_BLOCKED` / `UNKNOWN`) with optional independent Stellar RPC cross-checking (`--rpc`); and preflight-gated, heir-funded CAP-15 FeeBump construction and single-shot submission with outer-hash reconciliation.
 
 ## Supported vs. unsupported scope
 

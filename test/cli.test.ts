@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { FeeBumpTransaction, Keypair, Networks, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { FeeBumpTransaction, Keypair, Networks, Transaction, TransactionBuilder, xdr as stellarXdr } from "@stellar/stellar-sdk";
 import { parseRecoveryKit } from "../src/index.js";
 
 test("CLI covers the complete unsigned workflow, submission and automation exits", async (t) => {
@@ -26,7 +26,9 @@ test("CLI covers the complete unsigned workflow, submission and automation exits
   const invalidFile = join(dir, "bad.json");
   const network = Networks.TESTNET;
   let preAuth: string | undefined;
+  let preAuthHashHex: string | undefined;
   let mode = "normal";
+  let rpcDisagree = false;
   let posts = 0;
   let submittedXdr: string | undefined;
 
@@ -84,6 +86,46 @@ test("CLI covers the complete unsigned workflow, submission and automation exits
       }
       const tx = TransactionBuilder.fromXDR(raw!, network);
       res.end(JSON.stringify({ hash: Buffer.from(tx.hash()).toString("hex"), successful: true, ledger: 500_001 }));
+    } else if (req.url === "/rpc" && req.method === "POST") {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const body = JSON.parse(Buffer.concat(chunks).toString()) as { id: number; method: string };
+      if (body.method === "getNetwork") {
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { passphrase: network, protocolVersion: 30 } }));
+        return;
+      }
+      if (body.method === "getLedgerEntries") {
+        const v3 = new stellarXdr.AccountEntryExtensionV3({
+          ext: stellarXdr.ExtensionPoint.v0(), seqLedger: 499_999, seqTime: stellarXdr.Uint64.fromString(String(now - 100)),
+        });
+        const v2 = new stellarXdr.AccountEntryExtensionV2({
+          numSponsored: 0, numSponsoring: 0, signerSponsoringIDs: preAuthHashHex ? [null] : [],
+          ext: stellarXdr.AccountEntryExtensionV2Ext.v3(v3),
+        });
+        const v1 = new stellarXdr.AccountEntryExtensionV1({
+          liabilities: new stellarXdr.Liabilities({ buying: stellarXdr.Int64.fromString("0"), selling: stellarXdr.Int64.fromString("0") }),
+          ext: stellarXdr.AccountEntryExtensionV1Ext.v2(v2),
+        });
+        const entry = new stellarXdr.AccountEntry({
+          accountId: owner.xdrPublicKey(),
+          balance: stellarXdr.Int64.fromString("1000000000"),
+          seqNum: stellarXdr.Int64.fromString(rpcDisagree ? "1002" : "1001"),
+          numSubEntries: preAuthHashHex ? 1 : 0,
+          inflationDest: null, flags: 0, homeDomain: "",
+          thresholds: Buffer.from([1, 1, 1, 1]),
+          signers: preAuthHashHex ? [new stellarXdr.Signer({
+            key: stellarXdr.SignerKey.signerKeyTypePreAuthTx(Buffer.from(preAuthHashHex, "hex")), weight: 1,
+          })] : [],
+          ext: stellarXdr.AccountEntryExt.v1(v1),
+        });
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: {
+          latestLedger: 500_000,
+          entries: [{ xdr: stellarXdr.LedgerEntryData.account(entry).toXDR("base64"), lastModifiedLedgerSeq: 499_999 }],
+        } }));
+        return;
+      }
+      res.statusCode = 400;
+      res.end("{}");
     } else {
       res.statusCode = 503;
       res.end("{}");
@@ -102,6 +144,7 @@ test("CLI covers the complete unsigned workflow, submission and automation exits
   assert.equal(arming.code, 0, arming.stderr);
   const kit = parseRecoveryKit(await readFile(kitFile, "utf8"));
   preAuth = kit.pre_auth_tx_strkey;
+  preAuthHashHex = kit.tx_hash_sha256;
   const arm = TransactionBuilder.fromXDR(JSON.parse(arming.stdout).unsigned_arm_tx_xdr, network);
   assert.ok(arm instanceof Transaction);
   const op = arm.operations[0];
@@ -123,6 +166,14 @@ test("CLI covers the complete unsigned workflow, submission and automation exits
     assert.equal((await cli(["verify", kitFile, ...horizon])).code, exit, state);
   }
   mode = "normal";
+  const rpcUrl = `http://127.0.0.1:${address.port}/rpc`;
+  const rpcOk = await cli(["verify", kitFile, ...horizon, "--rpc", rpcUrl]);
+  assert.equal(rpcOk.code, 0, rpcOk.stderr);
+  assert.ok(JSON.parse(rpcOk.stdout).checks.some((c: { name: string; status: string }) => c.name === "rpc_cross_check" && c.status === "PASS"));
+  rpcDisagree = true;
+  const rpcMismatch = await cli(["verify", kitFile, ...horizon, "--rpc", rpcUrl]);
+  assert.equal(rpcMismatch.code, 3);
+  rpcDisagree = false;
   const cancel = await cli(["build-cancel", kitFile, ...horizon]);
   assert.equal(cancel.code, 0);
   assert.equal(JSON.parse(cancel.stdout).removed_pre_auth_tx, preAuth);
