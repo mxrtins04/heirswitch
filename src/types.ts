@@ -92,6 +92,21 @@ export interface VerificationReport {
     signers?: Array<{ key: string; type: string; weight: number }>;
     flags?: Record<string, boolean>;
     http_status?: number;
+    rpc_url?: string;
+    rpc_network?: string;
+    rpc_ledger?: number;
+    reserve_analysis?: {
+      operation: "arm" | "recover";
+      base_reserve_stroops: string;
+      reserve_units: number;
+      extra_reserve_units_required: number;
+      minimum_balance_stroops: string;
+      required_balance_stroops: string;
+      available_balance_stroops: string;
+      shortfall_stroops: string;
+      sufficient: boolean;
+      sponsored_preauth_replacement: boolean;
+    };
   };
   last_observed_ledger: ObservedLedger | null;
   verified_at_utc: string;

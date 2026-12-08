@@ -6,7 +6,7 @@ The owner prepares a recovery for a funded Classic account controlled by its mas
 | --- | --- | --- |
 | Prepare | `buildUnsignedRecoveryTransaction`, `exportRecoveryKit`, `serializeRecoveryKit` | A deterministic inner transaction and a JSON kit |
 | Arm | `buildArmRecoveryTransaction` | Unsigned, expiring SetOptions with only the new PreAuthTx signer |
-| Verify | `parseRecoveryKit`, `verifyRecoveryKitOffline`, `verifyRecoveryHealth` | Exact format and identity checks, then a ledger-scoped account report |
+| Verify | `parseRecoveryKit`, `verifyRecoveryKitOffline`, `verifyRecoveryHealth`, `analyzeAccountReserve`, `crossCheckHorizonWithRpc` | Exact format and identity checks, reserve/sponsorship analysis, ledger-scoped account report, and optional independent Stellar RPC cross-check |
 | Execute | `buildRecoveryFeeBumpTransaction`, `submitRecoveryFeeBump` | Unsigned outer envelope and checked broadcast of the signed envelope |
 | Maintain | `buildCancelRecoveryTransaction`, `buildHeartbeatTransaction` | Unsigned owner transactions to revoke or refresh |
 

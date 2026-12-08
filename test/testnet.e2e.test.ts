@@ -12,6 +12,7 @@ import {
 import lock from "../package-lock.json" with { type: "json" };
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
+const RPC_URL = "https://soroban-testnet.stellar.org";
 const FRIENDBOT_URL = "https://friendbot.stellar.org";
 const NETWORK = Networks.TESTNET;
 const server = new Horizon.Server(HORIZON_URL);
@@ -146,8 +147,9 @@ test("Testnet account recovery, owner activity, cancellation, heir control and r
   assert.equal(offline.decoded.recomputed_pre_auth_strkey, kit.pre_auth_tx_strkey);
   records.fresh_process_offline = offline;
   records.kit = kit;
-  const live = cli("verify", kitPath);
+  const live = cli("verify", kitPath, "--rpc", RPC_URL);
   assert.equal(live.overall_status, "HEALTHY");
+  assert.ok(live.checks.some((c: { name: string; status: string }) => c.name === "rpc_cross_check" && c.status === "PASS"));
   records.fresh_process_health = live;
 
   await sleep(6500);

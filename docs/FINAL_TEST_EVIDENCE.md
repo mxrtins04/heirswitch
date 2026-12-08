@@ -9,9 +9,9 @@ Use the [reviewer guide](REVIEWER_GUIDE.md) to clone the repository, run the che
 | Check | Observed |
 | --- | --- |
 | Locked install, build and typecheck | PASS (`tsc -p tsconfig.json --noEmit`, SDK 17.5.0) |
-| Offline suite on Node 22.23.5 and npm 10.9.9 | 24 passed, 0 failed, 0 skipped (`kit.test.ts`, `verifier.test.ts`, `cli.test.ts`) |
+| Offline suite on Node 22.23.5 and npm 10.9.9 | 30 passed, 0 failed, 0 skipped (`kit.test.ts`, `reserve.test.ts`, `rpc.test.ts`, `verifier.test.ts`, `cli.test.ts`) |
 | Registry dependency audit (`npm audit --audit-level=high`) | PASS — `found 0 vulnerabilities` |
-| Package allowlist (`npm run check:package`) | PASS, 25 files (including `LICENSE`, `dist/src/*`, `README.md`, `CHANGELOG.md`, `package.json`). |
+| Package allowlist (`npm run check:package`) | PASS, 31 files (including `LICENSE`, `dist/src/*`, `README.md`, `CHANGELOG.md`, `package.json`). |
 | Retained Testnet kit offline CLI check | PASS (`ok: true`, recomputed hash `d22c8a101d7594ea9556201f810cbf38f7945ecffe7b8b1ae760c634319500b0`) |
 | Testnet end-to-end (`npm run test:testnet`) | PASS — 1 passed, 0 failed, 0 skipped on clean commit `9f1c3b8` (`docs/evidence/testnet-9f1c3b8.json`, FeeBump `f9d710f8...` at ledger 6142187) and previously on `736931c` |
 | Real wallet Testnet arming | Verified for Varial 5.53.1 and xBull 1.40.0 with the Kit adapter at `736931c`. Each original body was preserved and accepted on ledger. |

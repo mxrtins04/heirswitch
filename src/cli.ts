@@ -13,7 +13,7 @@ import {
 const COMMANDS = new Map([
   ["init", { positional: 0, flags: ["owner", "heir", "inactivity-seconds", "inactivity-days", "seq-headroom", "out", "horizon", "network"] }],
   ["verify-offline", { positional: 1, flags: ["owner", "heir", "network"] }],
-  ["verify", { positional: 1, flags: ["horizon", "network"] }],
+  ["verify", { positional: 1, flags: ["horizon", "network", "rpc"] }],
   ["build-feebump", { positional: 1, flags: ["fee-source", "max-fee", "horizon", "network"] }],
   ["submit-feebump", { positional: 2, flags: ["fee-source", "max-fee", "horizon", "network"] }],
   ["build-cancel", { positional: 1, flags: ["horizon", "network"] }],
@@ -28,7 +28,7 @@ function printUsage() {
 
   init --owner G... --heir G... --inactivity-seconds N [--seq-headroom N] [--out kit.json]
   verify-offline kit.json [--owner G...] [--heir G...] [--network testnet|public]
-  verify kit.json [--horizon URL]
+  verify kit.json [--horizon URL] [--rpc URL]
   build-feebump kit.json --fee-source G... [--max-fee STROOPS]
   submit-feebump kit.json signed.xdr --fee-source G... [--max-fee STROOPS]
   build-cancel kit.json
@@ -139,7 +139,8 @@ async function main() {
   if (mutates) assertMainnetGuard(passphrase, network === Networks.PUBLIC && flags.has(MAINNET_ACK));
 
   if (command === "verify" && kit) {
-    const report = await verifyRecoveryHealth(kit, horizon);
+    const rpcUrl = flags.get("rpc");
+    const report = await verifyRecoveryHealth(kit, horizon, undefined, rpcUrl ? { rpcUrl } : undefined);
     print(report);
     process.exitCode = healthStatusExitCode(report.overall_status);
     return;

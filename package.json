@@ -27,7 +27,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test dist/test/kit.test.js dist/test/verifier.test.js dist/test/cli.test.js",
+    "test": "npm run build && node --test dist/test/kit.test.js dist/test/reserve.test.js dist/test/rpc.test.js dist/test/verifier.test.js dist/test/cli.test.js",
     "test:testnet": "npm run build && node --test dist/test/testnet.e2e.test.js",
     "check:package": "node scripts/check-package.mjs"
   },

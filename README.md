@@ -36,6 +36,7 @@ node dist/src/cli.js --help
 node dist/src/cli.js init --owner "$OWNER" --heir "$HEIR" --inactivity-days 180 --out recovery-kit.json
 node dist/src/cli.js verify-offline recovery-kit.json --owner "$OWNER" --heir "$HEIR" --network testnet
 node dist/src/cli.js verify recovery-kit.json
+node dist/src/cli.js verify recovery-kit.json --rpc https://soroban-testnet.stellar.org
 ```
 
 Use independently obtained public keys for `OWNER` and `HEIR`. Compare the unsigned arming envelope and its `T…` signer to the verified kit before signing it. Submit that envelope through your own signing tools and confirm it on ledger before relying on live verification. See the [wallet matrix](docs/WALLET_MATRIX.md) for tested paths.
@@ -51,7 +52,7 @@ Save the outer envelope returned by the heir's signing tool as `signed.xdr`. Mat
 
 ## Security assumptions
 
-- Horizon and the local host clock are trust dependencies for snapshot freshness; a synchronized dishonest Horizon can still misreport state.
+- Horizon and the local host clock are trust dependencies for snapshot freshness; pass `--rpc URL` (or `rpcUrl` / `rpcAdapter` in the SDK) to cross-verify Horizon against an independent Stellar RPC `AccountEntry` read (any discrepancy fails closed to `UNKNOWN`).
 - CAP-21 tracks source-account sequence updates (`sequence_time`), not off-chain logins or fee-sponsored authorizations where the owner is not the sequence-bearing source.
 - This project has no independent third-party security audit. Read the [security model](docs/SECURITY_MODEL.md) and [threat model](docs/THREAT_MODEL.md) before relying on any workflow.
 

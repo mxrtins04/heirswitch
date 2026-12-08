@@ -1,6 +1,8 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { assertValidThreshold, parseSequence } from "./guards.js";
 import { verifyRecoveryKitOffline } from "./kit.js";
+import { analyzeAccountReserve } from "./reserve.js";
+import { createRpcAdapter, crossCheckHorizonWithRpc, rpcEndpoint, RpcSnapshotAdapter } from "./rpc.js";
 import { CheckResult, ObservedLedger, OverallHealthStatus, RecoveryKitV1, VerificationReport } from "./types.js";
 
 export const LOW_SEQUENCE_HEADROOM_WARN = 100n;
@@ -149,11 +151,15 @@ function validateAccount(state: AccountState, address: string, ledger: ObservedL
   }
   const native = state.balances.filter((balance) => balance.asset_type === "native");
   if (native.length !== 1) throw new Error("Missing or duplicate native balance");
-  const available = stroops(native[0].balance) - stroops(native[0].selling_liabilities);
+  const nativeBalance = stroops(native[0].balance);
+  const sellingLiabilities = stroops(native[0].selling_liabilities);
+  const available = nativeBalance - sellingLiabilities;
   if (available < 0n) throw new Error("Inconsistent native balance and selling liabilities");
   return {
     sequence,
     sequenceTime: Number(state.sequence_time),
+    nativeBalance,
+    sellingLiabilities,
     available,
     reserveUnits: BigInt(2 + state.subentry_count + state.num_sponsoring - state.num_sponsored),
   };
@@ -196,9 +202,17 @@ export function healthStatusExitCode(status: OverallHealthStatus): number {
   return { HEALTHY: 0, RECOVERY_BLOCKED: 1, WARNING: 2, UNKNOWN: 3 }[status];
 }
 
+export interface RpcCrossCheckOptions {
+  rpcUrl?: string;
+  rpcAdapter?: RpcSnapshotAdapter;
+}
+
 /** Assess recoverability at a specific observed ledger. Check remaining inactivity before execution. */
 export async function verifyRecoveryHealth(
-  kit: unknown, horizonUrl: string, adapter?: HorizonSnapshotAdapter,
+  kit: unknown,
+  horizonUrl: string,
+  adapter?: HorizonSnapshotAdapter,
+  rpc?: RpcCrossCheckOptions,
 ): Promise<VerificationReport> {
   const checks: CheckResult[] = [];
   const evidence: VerificationReport["evidence"] = { horizon_url: safeHorizonLabel(horizonUrl) };
@@ -259,7 +273,7 @@ export async function verifyRecoveryHealth(
     return finish("RECOVERY_BLOCKED", "Check the owner account and its ledger history.");
   }
 
-  const { account, sequence, sequenceTime, available, reserveUnits } = snapshot;
+  const { account, sequence, sequenceTime, nativeBalance, sellingLiabilities, available } = snapshot;
   const { thresholds, signers } = account;
   const signer = signers.find(({ key }) => key === preAuth);
   const master = signers.find(({ key }) => key === owner)!;
@@ -267,11 +281,64 @@ export async function verifyRecoveryHealth(
   const headroom = target - sequence;
   const elapsed = ledger.closed_at_unix - sequenceTime;
   const remaining = Math.max(0, minAge - elapsed);
+  const reserve = analyzeAccountReserve({
+    operation: "recover",
+    nativeBalanceStroops: nativeBalance,
+    sellingLiabilitiesStroops: sellingLiabilities,
+    baseReserveStroops: BigInt(ledger.base_reserve_in_stroops),
+    subentryCount: account.subentry_count,
+    numSponsoring: account.num_sponsoring,
+    numSponsored: account.num_sponsored,
+    preAuthSignerSponsored: Boolean(signer?.sponsor),
+  });
   Object.assign(evidence, {
     current_sequence: sequence.toString(), target_sequence: target.toString(),
     sequence_headroom: headroom.toString(), sequence_time: sequenceTime,
     elapsed_inactivity_sec: elapsed, remaining_inactivity_sec: remaining, thresholds, signers,
+    reserve_analysis: reserve,
   });
+
+  if (rpc?.rpcUrl || rpc?.rpcAdapter) {
+    if (rpc.rpcUrl) evidence.rpc_url = safeRpcLabel(rpc.rpcUrl);
+    try {
+      const rpcClient = rpc.rpcAdapter ?? createRpcAdapter(rpc.rpcUrl!);
+      const cross = await crossCheckHorizonWithRpc({
+        exists: true,
+        ledger: ledger.sequence,
+        networkPassphrase: network,
+        accountId: owner,
+        sequence: sequence.toString(),
+        sequenceTime,
+        lastModifiedLedger: account.last_modified_ledger,
+        thresholds,
+        signers,
+        availableStroops: available,
+        subentryCount: account.subentry_count,
+        numSponsoring: account.num_sponsoring,
+        numSponsored: account.num_sponsored,
+      }, rpcClient);
+      if (cross.rpc_network) evidence.rpc_network = cross.rpc_network;
+      if (cross.rpc_ledger !== undefined) evidence.rpc_ledger = cross.rpc_ledger;
+      if (!cross.ok) {
+        checks.push({
+          name: "rpc_cross_check",
+          status: "FAIL",
+          category: "UNKNOWN",
+          detail: cross.discrepancies.join("; "),
+        });
+        return finish("UNKNOWN", "Horizon and Stellar RPC disagreed. Retry or inspect both endpoints.");
+      }
+      check("rpc_cross_check", "PASS", `Independent Stellar RPC agreed at ledger ${cross.rpc_ledger}`);
+    } catch {
+      checks.push({
+        name: "rpc_cross_check",
+        status: "FAIL",
+        category: "UNKNOWN",
+        detail: "Independent Stellar RPC cross-check failed or returned malformed data",
+      });
+      return finish("UNKNOWN", "Retry with a synchronized trusted Stellar RPC endpoint.");
+    }
+  }
 
   const probablyConsumed = headroom <= 0n && !signer && master.weight === 0 && destination !== undefined;
   check("sequence_headroom", sequence < minimum || headroom <= 0n ? "FAIL" :
@@ -298,9 +365,8 @@ export async function verifyRecoveryHealth(
 
   // Core removes the one-time signer before SetOptions adds the heir. Replacing a sponsored
   // signer with an unsponsored one raises the owner's reserve by one base reserve.
-  const remainingReserve = (reserveUnits + (signer?.sponsor ? 1n : 0n)) * BigInt(ledger.base_reserve_in_stroops);
-  check("owner_reserve", available < remainingReserve ? "FAIL" : "PASS",
-    `Available ${available} stroops after selling liabilities, required ${remainingReserve}`);
+  check("owner_reserve", reserve.sufficient ? "PASS" : "FAIL",
+    `Available ${reserve.available_balance_stroops} stroops after selling liabilities, required ${reserve.required_balance_stroops}`);
   check("inactivity_timer", "PASS", `${remaining} seconds remain at the observed ledger`);
 
   if (checks.some(({ status }) => status === "FAIL")) {
@@ -313,4 +379,8 @@ export async function verifyRecoveryHealth(
 
 function safeHorizonLabel(value: string): string {
   try { return horizonEndpoint(value, "").origin; } catch { return "invalid Horizon endpoint"; }
+}
+
+function safeRpcLabel(value: string): string {
+  try { return rpcEndpoint(value).origin; } catch { return "invalid Stellar RPC endpoint"; }
 }
